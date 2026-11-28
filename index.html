@@ -1111,8 +1111,26 @@ service cloud.firestore {
 
       /* ---------------- Iklan Monetag ---------------- */
       var adBusy = false;
+      // Jeda 3 detik sesudah satu iklan selesai ditonton sebelum tombol
+      // iklan bisa diketuk lagi (mencegah ketukan beruntun).
+      var adCooldownUntil = 0;
+      var adCooldownTimer = null;
+      function startAdCooldown(){
+        adCooldownUntil = Date.now() + 3000;
+        setAdButtonsBusy(true);
+        if(adCooldownTimer) clearTimeout(adCooldownTimer);
+        adCooldownTimer = setTimeout(function(){
+          adCooldownUntil = 0;
+          setAdButtonsBusy(false);
+        }, 3000);
+      }
       function watchAd(kind){
         if(adBusy) return;
+        if(Date.now() < adCooldownUntil){
+          var wait = Math.ceil((adCooldownUntil - Date.now())/1000);
+          toast('Tunggu ' + wait + ' detik lagi sebelum menonton iklan berikutnya.', 'err');
+          return;
+        }
         if(!userData || userData.blocked) return;
         var limit = Number(settings.dailyAdLimit)||0;
         if(adsTodayCount() >= limit){
@@ -1153,6 +1171,7 @@ service cloud.firestore {
       }
       function grantAdReward(){
         var reward = Number(settings.adReward)||0;
+        startAdCooldown();
         var today = todayKey();
         var newCount = (userData.adsDate === today ? Number(userData.adsToday||0) : 0) + 1;
         db.collection('users').doc(userDocId()).update({
