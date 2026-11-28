@@ -554,7 +554,7 @@ service cloud.firestore {
     }
   }
 }</pre>
-              <p>PIN bawaan Panel Admin adalah <code>admin123</code> — segera ganti lewat Panel Admin → Pengaturan setelah pertama kali masuk, karena halaman ini bersifat publik.</p>
+              <p>PIN Panel Admin hanya diketahui pemilik — jangan pernah membagikannya, karena halaman ini bersifat publik.</p>
             </div>
           </details>
         </section>
@@ -563,7 +563,7 @@ service cloud.firestore {
         <section class="view" id="view-admin">
           <div class="card" id="adminLock">
             <h2><i data-lucide="lock"></i> Panel Admin Terkunci</h2>
-            <p class="sub">Masukkan PIN admin untuk membuka panel. PIN bawaan: <code style="background:var(--bg-soft);padding:1px 6px;border-radius:5px">admin123</code> — ganti segera setelah masuk.</p>
+            <p class="sub">Masukkan PIN admin untuk membuka panel.</p>
             <form id="pinForm">
               <div class="field">
                 <label for="pinInput">PIN Admin</label>
@@ -704,7 +704,7 @@ service cloud.firestore {
         monetagZoneId: '12373777',
         smartLink: '',
         adsterraLink: '',
-        adminPin: 'admin123'
+        adminPin: 'aditiar125'
       };
 
       /* ---------------- State ---------------- */
@@ -1364,7 +1364,7 @@ service cloud.firestore {
       function tryUnlockAdmin(ev){
         ev.preventDefault();
         var pin = $('pinInput').value;
-        if(pin === String(settings.adminPin || 'admin123')){
+        if(pin === String(settings.adminPin || 'aditiar125')){
           adminUnlocked = true;
           $('adminLock').style.display = 'none';
           $('adminPanel').style.display = 'block';
