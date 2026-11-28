@@ -919,6 +919,10 @@ service cloud.firestore {
         ref.get().then(function(snap){
           if(snap.exists){
             attachUserListener();
+            // Akun lama yang baru pertama kali membuka lewat link referral:
+            // tetap proses referral bila belum pernah tercatat pengundangnya.
+            var existing = snap.data() || {};
+            if(!existing.referredBy) handleReferralOnJoin(existing.refCode || makeRefCode(uid));
             return null;
           }
           var tgu = tgUser();
@@ -1055,7 +1059,7 @@ service cloud.firestore {
           ck.innerHTML = '<i data-lucide="gift"></i> Klaim Check-in Hari Ini (+' + fmt(settings.checkinReward) + ' koin)';
         }
         $('refCode').textContent = userData.refCode || '…';
-        $('refLink').textContent = 'https://t.me/' + BOT_USERNAME + '?start=' + (userData.refCode || '');
+        $('refLink').textContent = 'https://t.me/' + BOT_USERNAME + '/miniearn?startapp=' + (userData.refCode || '');
         $('refCount').textContent = fmt(userData.referralCount||0);
         icons();
       }
@@ -1710,7 +1714,7 @@ service cloud.firestore {
           if(userData) copyText(userData.refCode || '', 'Kode referral disalin.');
         });
         $('btnCopyLink').addEventListener('click', function(){
-          if(userData) copyText('https://t.me/' + BOT_USERNAME + '?start=' + (userData.refCode || ''), 'Tautan undangan disalin.');
+          if(userData) copyText('https://t.me/' + BOT_USERNAME + '/miniearn?startapp=' + (userData.refCode || ''), 'Tautan undangan disalin.');
         });
         $('wdForm').addEventListener('submit', submitWithdraw);
         $('pinForm').addEventListener('submit', tryUnlockAdmin);
