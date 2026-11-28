@@ -830,6 +830,7 @@ service cloud.firestore {
         auth.onAuthStateChanged(function(user){
           if(user){
             currentUser = user;
+            listenSettings();
             bootUser();
           } else {
             auth.signInAnonymously().catch(function(e){
@@ -839,10 +840,15 @@ service cloud.firestore {
             });
           }
         });
-        listenSettings();
       }
 
       function listenSettings(){
+        // Hanya pasang sekali, dan HANYA sesudah login selesai — listener
+        // yang dipasang sebelum login anonim selesai langsung ditolak
+        // Firestore (permission-denied) dan tidak pernah pulih, sehingga
+        // pengaturan + penyembunyian admin tidak pernah diterapkan.
+        if(listenSettings.started) return;
+        listenSettings.started = true;
         db.collection('settings').doc('main').onSnapshot(function(snap){
           if(snap.exists){
             var s = snap.data() || {};
@@ -1665,6 +1671,9 @@ service cloud.firestore {
 
       /* ---------------- Pengikatan acara & mulai ---------------- */
       document.addEventListener('DOMContentLoaded', function(){
+        // Sembunyikan sejak awal, tanpa menunggu database — supaya tab Admin
+        // dan kartu kosong tidak sempat terlihat oleh akun non-admin.
+        applyAdminVisibility();
         document.querySelectorAll('.tab').forEach(function(t){
           t.addEventListener('click', function(){ switchView(t.getAttribute('data-view')); });
         });
