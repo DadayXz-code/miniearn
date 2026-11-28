@@ -577,7 +577,7 @@ service cloud.firestore {
             <div class="card">
               <h2><i data-lucide="layout-dashboard"></i> Statistik</h2>
               <div class="admin-stats">
-                <div class="stat"><div class="v" id="admUsers">0</div><div class="k">Total pengguna</div></div>
+                <div class="stat"><div class="v" id="admUsers">0</div><div class="k">Pengguna Telegram</div></div>
                 <div class="stat"><div class="v" id="admPending">0</div><div class="k">Penarikan menunggu</div></div>
                 <div class="stat"><div class="v" id="admCoins">0</div><div class="k">Koin beredar</div></div>
                 <div class="stat"><div class="v" id="admPaid">$0.00</div><div class="k">Total dibayarkan</div></div>
@@ -1506,7 +1506,12 @@ service cloud.firestore {
         var pending = admWdCache.filter(function(w){ return w.status === 'pending'; }).length;
         var paid = admWdCache.filter(function(w){ return w.status === 'approved'; })
           .reduce(function(s,w){ return s + Number(w.amountUsd||0); }, 0);
-        $('admUsers').textContent = fmt(admUsersCache.length);
+        // Hitung pengguna asli saja: satu orang dihitung sekali berdasarkan
+        // ID Telegram-nya (mengabaikan baris ganda dari data lama dan
+        // pengunjung web anonim yang tidak punya ID Telegram).
+        var seenTg = {};
+        admUsersCache.forEach(function(u){ if(u.tgId) seenTg[u.tgId] = true; });
+        $('admUsers').textContent = fmt(Object.keys(seenTg).length);
         $('admPending').textContent = fmt(pending);
         $('admCoins').textContent = fmt(totalCoins);
         $('admPaid').textContent = fmtUsd(paid);
