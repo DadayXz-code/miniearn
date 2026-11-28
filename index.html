@@ -1373,12 +1373,7 @@ service cloud.firestore {
             items.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
             var box = $('myWithdrawals');
             if(!items.length){
-              box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada permintaan penarikan.</div>' +
-                '<div class="item" style="opacity:.8"><div class="row"><div class="grow">' +
-                '<div class="title">$2.00 · DANA <span style="font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:1px 8px;margin-left:4px">Contoh</span></div>' +
-                '<div class="desc">081234567890 a.n. Contoh Nama · 2.000 koin</div>' +
-                '<div class="meta">Contoh tampilan — penarikan sungguhan akan muncul di sini dengan statusnya</div></div>' +
-                '<div><span class="pill approved">Disetujui</span></div></div></div>';
+              box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada permintaan penarikan.</div>';
             } else {
               box.innerHTML = items.map(function(w){
                 return '<div class="item"><div class="row"><div class="grow">' +
