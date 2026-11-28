@@ -780,6 +780,16 @@ service cloud.firestore {
         if(tg && tg.initDataUnsafe && tg.initDataUnsafe.user) return tg.initDataUnsafe.user;
         return null;
       }
+      // ID dokumen pengguna: pakai ID Telegram bila dibuka dari Telegram,
+      // supaya saldo & data ikut akun Telegram (bukan login anonim yang
+      // tersimpan di penyimpanan Mini App HP dan dipakai bersama oleh semua
+      // akun Telegram di perangkat yang sama). Di luar Telegram (browser),
+      // pakai UID login anonim Firebase seperti sebelumnya.
+      function userDocId(){
+        var tgu = tgUser();
+        if(tgu && tgu.id) return 'tg' + tgu.id;
+        return currentUser ? currentUser.uid : '';
+      }
       function startParam(){
         var tg = window.Telegram && window.Telegram.WebApp;
         if(tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) return tg.initDataUnsafe.start_param;
@@ -886,7 +896,7 @@ service cloud.firestore {
       }
 
       function bootUser(){
-        var uid = currentUser.uid;
+        var uid = userDocId();
         var ref = db.collection('users').doc(uid);
         ref.get().then(function(snap){
           if(snap.exists){
@@ -929,7 +939,7 @@ service cloud.firestore {
         db.collection('users').where('refCode','==',code).limit(1).get().then(function(qs){
           if(qs.empty) return;
           var doc = qs.docs[0];
-          if(doc.id === currentUser.uid) return;
+          if(doc.id === userDocId()) return;
           var bonus = Number(settings.referralBonus) || 0;
           var batch = db.batch();
           batch.update(doc.ref, {
@@ -937,7 +947,7 @@ service cloud.firestore {
             totalEarnedCoins: firebase.firestore.FieldValue.increment(bonus),
             referralCount: firebase.firestore.FieldValue.increment(1)
           });
-          batch.update(db.collection('users').doc(currentUser.uid), { referredBy: code });
+          batch.update(db.collection('users').doc(userDocId()), { referredBy: code });
           var txRef = db.collection('transactions').doc();
           batch.set(txRef, {
             uid: doc.id, type: 'referral', amount: bonus,
@@ -949,7 +959,7 @@ service cloud.firestore {
 
       function attachUserListener(){
         if(unsubUser) return;
-        unsubUser = db.collection('users').doc(currentUser.uid).onSnapshot(function(snap){
+        unsubUser = db.collection('users').doc(userDocId()).onSnapshot(function(snap){
           if(!snap.exists) return;
           userData = snap.data();
           $('loadingScreen').style.display = 'none';
@@ -994,8 +1004,8 @@ service cloud.firestore {
           coins: firebase.firestore.FieldValue.increment(amount),
           totalEarnedCoins: firebase.firestore.FieldValue.increment(amount)
         };
-        return db.collection('users').doc(currentUser.uid).update(upd)
-          .then(function(){ return addTx(currentUser.uid, type, amount, note); });
+        return db.collection('users').doc(userDocId()).update(upd)
+          .then(function(){ return addTx(userDocId(), type, amount, note); });
       }
 
       /* ---------------- Render: Beranda ---------------- */
@@ -1127,14 +1137,14 @@ service cloud.firestore {
         var reward = Number(settings.adReward)||0;
         var today = todayKey();
         var newCount = (userData.adsDate === today ? Number(userData.adsToday||0) : 0) + 1;
-        db.collection('users').doc(currentUser.uid).update({
+        db.collection('users').doc(userDocId()).update({
           coins: firebase.firestore.FieldValue.increment(reward),
           totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
           totalAds: firebase.firestore.FieldValue.increment(1),
           adsToday: newCount,
           adsDate: today
         }).then(function(){
-          return addTx(currentUser.uid, 'ad', reward, 'Hadiah menonton iklan');
+          return addTx(userDocId(), 'ad', reward, 'Hadiah menonton iklan');
         }).then(function(){
           toast('Selamat! +' + fmt(reward) + ' koin dari iklan.', 'ok');
         }).catch(function(e){ toast(errText(e), 'err'); });
@@ -1169,12 +1179,12 @@ service cloud.firestore {
         var reward = Number(settings.checkinReward)||0;
         var btn = $('btnCheckin');
         btn.disabled = true;
-        db.collection('users').doc(currentUser.uid).update({
+        db.collection('users').doc(userDocId()).update({
           coins: firebase.firestore.FieldValue.increment(reward),
           totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
           lastCheckin: todayKey()
         }).then(function(){
-          return addTx(currentUser.uid, 'checkin', reward, 'Bonus check-in harian');
+          return addTx(userDocId(), 'checkin', reward, 'Bonus check-in harian');
         }).then(function(){
           toast('Check-in berhasil! +' + fmt(reward) + ' koin.', 'ok');
         }).catch(function(e){
@@ -1248,12 +1258,12 @@ service cloud.firestore {
         if(!t || !userData) return;
         if(taskClaimed(tid)){ toast('Tugas ini sudah pernah diklaim.', 'err'); return; }
         var reward = Number(t.reward)||0;
-        db.collection('users').doc(currentUser.uid).update({
+        db.collection('users').doc(userDocId()).update({
           coins: firebase.firestore.FieldValue.increment(reward),
           totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
           claimedTasks: firebase.firestore.FieldValue.arrayUnion(tid)
         }).then(function(){
-          return addTx(currentUser.uid, 'task', reward, 'Hadiah tugas: ' + t.title);
+          return addTx(userDocId(), 'task', reward, 'Hadiah tugas: ' + t.title);
         }).then(function(){
           toast('Tugas selesai! +' + fmt(reward) + ' koin.', 'ok');
           renderTasks();
@@ -1288,11 +1298,11 @@ service cloud.firestore {
         btn.disabled = true;
         var wdRef = db.collection('withdrawals').doc();
         var batch = db.batch();
-        batch.update(db.collection('users').doc(currentUser.uid), {
+        batch.update(db.collection('users').doc(userDocId()), {
           coins: firebase.firestore.FieldValue.increment(-coinsNeeded)
         });
         batch.set(wdRef, {
-          uid: currentUser.uid,
+          uid: userDocId(),
           tgName: userData.tgName || '', tgUsername: userData.tgUsername || '',
           method: method, amountUsd: amount, coins: coinsNeeded,
           account: account, accountName: name,
@@ -1300,7 +1310,7 @@ service cloud.firestore {
         });
         var txRef = db.collection('transactions').doc();
         batch.set(txRef, {
-          uid: currentUser.uid, type: 'withdraw', amount: -coinsNeeded,
+          uid: userDocId(), type: 'withdraw', amount: -coinsNeeded,
           note: 'Permintaan penarikan ' + fmtUsd(amount) + ' via ' + method, createdAt: Date.now()
         });
         batch.commit().then(function(){
@@ -1315,7 +1325,7 @@ service cloud.firestore {
         return '<span class="pill pending">Menunggu</span>';
       }
       function loadMyWithdrawals(){
-        db.collection('withdrawals').where('uid','==',currentUser.uid)
+        db.collection('withdrawals').where('uid','==',userDocId())
           .onSnapshot(function(qs){
             var items = [];
             qs.forEach(function(d){ var w = d.data(); w.id = d.id; items.push(w); });
@@ -1338,7 +1348,7 @@ service cloud.firestore {
 
       /* ---------------- Riwayat ---------------- */
       function loadTransactions(){
-        db.collection('transactions').where('uid','==',currentUser.uid)
+        db.collection('transactions').where('uid','==',userDocId())
           .onSnapshot(function(qs){
             var items = [];
             qs.forEach(function(d){ items.push(d.data()); });
