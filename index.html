@@ -1,0 +1,1661 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>MiniEarn — Aplikasi Penghasil Koin</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+      :root{
+        color-scheme: dark;
+        --bg:#0e1621;
+        --bg-soft:#131e2a;
+        --panel:#17212b;
+        --panel-2:#1c2b3a;
+        --panel-3:#232f3f;
+        --border:#263646;
+        --text:#ffffff;
+        --muted:#7f91a4;
+        --muted-2:#5d7285;
+        --accent:#2aabee;
+        --accent-dark:#1b8ac4;
+        --green:#3fba6b;
+        --red:#e5534b;
+        --amber:#e8a33d;
+        --gold:#f5c542;
+        --radius:14px;
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg);
+        color:var(--text);
+        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+        font-size:15px;
+        line-height:1.45;
+        -webkit-font-smoothing:antialiased;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.25rem; }
+      button{ font-family:inherit; cursor:pointer; }
+      input,select,textarea{
+        font-family:inherit; font-size:15px; color:var(--text);
+        background:var(--bg-soft); border:1px solid var(--border);
+        border-radius:10px; padding:9px 12px; width:100%;
+      }
+      input:focus,select:focus,textarea:focus{ outline:2px solid var(--accent-dark); outline-offset:0; border-color:var(--accent); }
+      label{ display:block; font-size:13px; color:var(--muted); margin:0 0 5px; }
+      .field{ margin-bottom:12px; }
+      a{ color:var(--accent); }
+
+      .app{ max-width:520px; margin:0 auto; padding:0 14px 96px; }
+
+      /* ---------- Header ---------- */
+      .topbar{
+        position:sticky; top:0; z-index:30;
+        background:rgba(14,22,33,.94); backdrop-filter:blur(6px);
+        margin:0 -14px; padding:12px 14px 10px;
+        border-bottom:1px solid var(--border);
+        display:flex; align-items:center; gap:10px;
+      }
+      .topbar .logo{
+        width:38px; height:38px; border-radius:11px; flex:0 0 auto;
+        background:var(--accent); color:#fff;
+        display:flex; align-items:center; justify-content:center;
+      }
+      .topbar .logo svg{ width:22px; height:22px; }
+      .topbar h1{ font-size:17px; margin:0; font-weight:700; letter-spacing:.2px; }
+      .topbar .who{ margin-left:auto; text-align:right; min-width:0; }
+      .topbar .who .nm{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+      .topbar .who .un{ font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+
+      /* ---------- Banner ---------- */
+      .banner{
+        margin-top:12px; border-radius:var(--radius); padding:12px 14px;
+        font-size:13.5px; display:none;
+      }
+      .banner.show{ display:block; }
+      .banner.err{ background:#3a1d1b; border:1px solid #6e2f2a; color:#ffb4ac; }
+      .banner.info{ background:#14304a; border:1px solid #1f4d75; color:#bfe3ff; }
+      .banner b{ color:#fff; }
+
+      /* ---------- Cards ---------- */
+      .card{
+        background:var(--panel); border:1px solid var(--border);
+        border-radius:var(--radius); padding:16px; margin-top:14px;
+      }
+      .card h2{
+        font-size:15px; margin:0 0 4px; display:flex; align-items:center; gap:8px; font-weight:700;
+      }
+      .card h2 svg{ width:18px; height:18px; color:var(--accent); flex:0 0 auto; }
+      .card .sub{ color:var(--muted); font-size:13px; margin:0 0 12px; }
+      .card .sub:last-child{ margin-bottom:0; }
+
+      .balance-card{
+        background:linear-gradient(160deg,#1d3a52 0%,#17212b 62%);
+        border:1px solid #2c4a66;
+      }
+      .balance-label{ color:#a9c6de; font-size:13px; display:flex; align-items:center; gap:7px; }
+      .balance-label svg{ width:16px; height:16px; }
+      .balance-coins{ font-size:38px; font-weight:800; line-height:1.1; margin:4px 0 0; display:flex; align-items:center; gap:9px; }
+      .balance-coins svg{ width:30px; height:30px; color:var(--gold); }
+      .balance-usd{ color:#a9c6de; font-size:14px; margin-top:2px; }
+      .stat-row{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px; }
+      .stat{
+        background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07);
+        border-radius:11px; padding:9px 10px; text-align:center;
+      }
+      .stat .v{ font-size:16px; font-weight:700; }
+      .stat .k{ font-size:11px; color:#a9c6de; margin-top:1px; }
+
+      /* ---------- Buttons ---------- */
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        border:none; border-radius:11px; padding:11px 16px;
+        font-size:15px; font-weight:600; min-height:44px;
+        background:var(--accent); color:#fff; width:100%;
+        transition:background .15s ease, opacity .15s ease;
+      }
+      .btn svg{ width:19px; height:19px; flex:0 0 auto; }
+      .btn:active{ background:var(--accent-dark); }
+      .btn:disabled{ opacity:.45; cursor:not-allowed; }
+      .btn.secondary{ background:var(--panel-3); color:var(--text); border:1px solid var(--border); }
+      .btn.secondary:active{ background:var(--panel-2); }
+      .btn.green{ background:var(--green); }
+      .btn.red{ background:var(--red); }
+      .btn.small{ min-height:38px; padding:7px 12px; font-size:13.5px; width:auto; }
+      .btn-row{ display:flex; gap:8px; }
+      .btn-row .btn{ flex:1; }
+      .ad-buttons{ display:grid; gap:9px; }
+      .ad-btn{ justify-content:flex-start; text-align:left; }
+      .ad-btn .grow{ flex:1; }
+      .ad-btn .reward{
+        background:rgba(255,255,255,.18); border-radius:999px;
+        padding:3px 10px; font-size:12.5px; font-weight:700; white-space:nowrap;
+      }
+      .ad-btn small{ display:block; font-weight:400; font-size:12px; opacity:.85; }
+
+      /* ---------- Lists ---------- */
+      .item{
+        background:var(--panel-2); border:1px solid var(--border);
+        border-radius:12px; padding:13px 14px; margin-top:10px;
+      }
+      .item .row{ display:flex; align-items:flex-start; gap:10px; }
+      .item .grow{ flex:1; min-width:0; }
+      .item .title{ font-weight:600; font-size:14.5px; }
+      .item .desc{ color:var(--muted); font-size:13px; margin-top:2px; word-break:break-word; }
+      .item .meta{ color:var(--muted-2); font-size:12px; margin-top:5px; }
+      .pill{
+        display:inline-block; border-radius:999px; padding:2px 9px;
+        font-size:11.5px; font-weight:700; white-space:nowrap;
+      }
+      .pill.pending{ background:#4a3a14; color:#ffd479; }
+      .pill.approved{ background:#173d27; color:#7ce3a1; }
+      .pill.rejected{ background:#47201d; color:#ff9d94; }
+      .pill.reward{ background:#3d3410; color:var(--gold); }
+      .amt-pos{ color:var(--green); font-weight:700; }
+      .amt-neg{ color:var(--red); font-weight:700; }
+      .empty{ color:var(--muted); font-size:13.5px; text-align:center; padding:18px 8px; }
+      .empty svg{ width:30px; height:30px; color:var(--muted-2); display:block; margin:0 auto 7px; }
+
+      .refbox{
+        display:flex; gap:8px; align-items:stretch;
+      }
+      .refbox code{
+        flex:1; background:var(--bg-soft); border:1px dashed var(--border);
+        border-radius:10px; padding:10px 12px; font-size:13px;
+        display:flex; align-items:center; word-break:break-all; color:#cfe6f5;
+      }
+      .refbox .btn{ width:auto; flex:0 0 auto; }
+
+      .slot-label{
+        display:inline-block; font-size:11px; font-weight:700; letter-spacing:.6px;
+        text-transform:uppercase; color:var(--amber);
+        border:1px solid var(--amber); border-radius:6px; padding:2px 7px; margin-bottom:9px;
+      }
+      .slot-box{
+        border:1.5px dashed var(--border); border-radius:11px;
+        padding:20px 14px; text-align:center; color:var(--muted); font-size:13.5px;
+        background:var(--bg-soft);
+      }
+      .slot-box svg{ width:30px; height:30px; color:var(--muted-2); display:block; margin:0 auto 7px; }
+
+      /* ---------- Bottom nav ---------- */
+      .tabbar{
+        position:fixed; left:0; right:0; bottom:0; z-index:40;
+        background:#111c28; border-top:1px solid var(--border);
+        padding-bottom:env(safe-area-inset-bottom);
+      }
+      .tabbar .inner{
+        max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr);
+      }
+      .tab{
+        background:none; border:none; color:var(--muted);
+        display:flex; flex-direction:column; align-items:center; gap:2px;
+        padding:8px 2px 7px; font-size:10.5px; font-weight:600; min-height:54px;
+      }
+      .tab svg{ width:21px; height:21px; }
+      .tab.active{ color:var(--accent); }
+
+      .view{ display:none; }
+      .view.active{ display:block; }
+
+      /* ---------- Help ---------- */
+      details.help{
+        background:var(--panel); border:1px solid var(--border);
+        border-radius:var(--radius); margin-top:12px; overflow:hidden;
+      }
+      details.help summary{
+        list-style:none; cursor:pointer; padding:15px 16px;
+        font-weight:700; font-size:14.5px; display:flex; align-items:center; gap:9px;
+      }
+      details.help summary::-webkit-details-marker{ display:none; }
+      details.help summary svg{ width:18px; height:18px; color:var(--accent); flex:0 0 auto; }
+      details.help summary .chev{ margin-left:auto; color:var(--muted); transition:transform .2s; }
+      details.help[open ] summary .chev{ transform:rotate(180deg); }
+      details.help .body{ padding:0 16px 16px; color:#c9d6e2; font-size:14px; }
+      details.help .body p{ margin:0 0 9px; }
+      details.help .body ol, details.help .body ul{ margin:0 0 9px; padding-left:20px; }
+      details.help .body li{ margin-bottom:5px; }
+      details.help .body code{
+        background:var(--bg-soft); border:1px solid var(--border); border-radius:6px;
+        padding:1px 6px; font-size:12.5px; word-break:break-all;
+      }
+      details.help .body pre{
+        background:var(--bg-soft); border:1px solid var(--border); border-radius:10px;
+        padding:11px 12px; font-size:12px; overflow-x:auto; white-space:pre-wrap; word-break:break-word;
+      }
+      .danger-list{ list-style:none; padding-left:0 !important; }
+      .danger-list li{
+        background:#2b1a18; border:1px solid #5a2b26; border-radius:10px;
+        padding:10px 12px; margin-bottom:8px;
+      }
+      .danger-list b{ color:#ff9d94; }
+
+      /* ---------- Admin ---------- */
+      .admin-stats{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+      .admin-stats .stat{ background:var(--panel-2); }
+      .admin-stats .stat .k{ color:var(--muted); }
+      .sect-title{
+        font-size:13px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+        color:var(--muted); margin:22px 0 2px;
+      }
+      .inline-form{ display:flex; gap:8px; }
+      .inline-form input{ flex:1; }
+      .inline-form .btn{ width:auto; flex:0 0 auto; }
+
+      /* ---------- Modal & toast ---------- */
+      .modal-back{
+        position:fixed; inset:0; z-index:60; background:rgba(4,9,14,.78);
+        display:none; align-items:center; justify-content:center; padding:18px;
+      }
+      .modal-back.show{ display:flex; }
+      .modal{
+        background:var(--panel); border:1px solid var(--border); border-radius:16px;
+        padding:20px; width:100%; max-width:420px; max-height:88vh; overflow-y:auto;
+      }
+      .modal h3{ margin:0 0 6px; font-size:16px; display:flex; gap:8px; align-items:center; }
+      .modal h3 svg{ width:19px; height:19px; color:var(--amber); }
+      .fake-ad{
+        border:1.5px dashed var(--amber); border-radius:12px; background:var(--bg-soft);
+        padding:26px 16px; text-align:center; margin:14px 0; color:var(--muted);
+      }
+      .fake-ad .big{ font-size:16px; font-weight:700; color:var(--amber); margin-bottom:5px; }
+      #toasts{
+        position:fixed; left:50%; transform:translateX(-50%);
+        bottom:calc(76px + env(safe-area-inset-bottom)); z-index:80;
+        width:min(92vw,460px); display:flex; flex-direction:column; gap:8px;
+        pointer-events:none;
+      }
+      .toast{
+        background:#22364a; border:1px solid #33506e; color:#eaf4fc;
+        border-radius:11px; padding:11px 14px; font-size:14px;
+        box-shadow:0 8px 24px rgba(0,0,0,.45); text-align:center;
+      }
+      .toast.err{ background:#47201d; border-color:#7a352e; }
+      .toast.ok{ background:#173d27; border-color:#256b41; }
+
+      .blocked-screen{
+        text-align:center; padding:56px 20px;
+      }
+      .blocked-screen svg{ width:52px; height:52px; color:var(--red); }
+      .spinner{
+        width:20px; height:20px; border-radius:50%;
+        border:3px solid rgba(255,255,255,.25); border-top-color:#fff;
+        animation:spin .7s linear infinite; display:inline-block;
+      }
+      @keyframes spin{ to{ transform:rotate(360deg); } }
+      .loading-screen{ text-align:center; padding:70px 20px; color:var(--muted); }
+      .loading-screen .spinner{ border-top-color:var(--accent); border-color:rgba(42,171,238,.25); border-top-color:var(--accent); width:34px; height:34px; }
+      @media (prefers-reduced-motion: reduce){
+        .spinner{ animation-duration:2.4s; }
+        details.help summary .chev{ transition:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="logo"><i data-lucide="coins"></i></div>
+        <h1 id="appName">MiniEarn</h1>
+        <div class="who">
+          <div class="nm" id="whoName">Memuat…</div>
+          <div class="un" id="whoUser">menghubungkan ke server</div>
+        </div>
+      </header>
+
+      <div class="banner err" id="connBanner"></div>
+      <div class="banner info" id="infoBanner"></div>
+
+      <div class="loading-screen" id="loadingScreen">
+        <span class="spinner"></span>
+        <p>Menghubungkan ke server MiniEarn…</p>
+      </div>
+
+      <div class="blocked-screen" id="blockedScreen" style="display:none">
+        <i data-lucide="shield-off"></i>
+        <h2>Akun Diblokir</h2>
+        <p style="color:var(--muted)">Akun kamu diblokir oleh admin sehingga tidak bisa memakai aplikasi ini. Silakan hubungi admin bila ini keliru.</p>
+      </div>
+
+      <main id="mainContent" style="display:none">
+
+        <!-- ================= BERANDA ================= -->
+        <section class="view active" id="view-home">
+          <div class="card balance-card">
+            <div class="balance-label"><i data-lucide="wallet"></i> Saldo Kamu</div>
+            <div class="balance-coins"><i data-lucide="coins"></i><span id="balCoins">0</span></div>
+            <div class="balance-usd">≈ <span id="balUsd">$0.00</span> · <span id="rateInfo">1.000 koin = $1</span></div>
+            <div class="stat-row">
+              <div class="stat"><div class="v" id="statAdsToday">0/20</div><div class="k">Iklan hari ini</div></div>
+              <div class="stat"><div class="v" id="statAdsTotal">0</div><div class="k">Total iklan</div></div>
+              <div class="stat"><div class="v" id="statEarned">$0.00</div><div class="k">Total penghasilan</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2><i data-lucide="play-circle"></i> Tonton Iklan, Dapat Koin</h2>
+            <p class="sub">Ketuk salah satu tombol di bawah — iklan resmi dari Monetag akan tayang, dan koin masuk otomatis setelah iklan selesai ditonton. Sisa kuota hari ini: <b id="adsLeft" style="color:#fff">20</b> iklan.</p>
+            <div class="ad-buttons">
+              <button class="btn ad-btn" id="btnAdInterstitial">
+                <i data-lucide="monitor-play"></i>
+                <span class="grow">Rewarded Interstitial<small>Iklan layar penuh berhadiah</small></span>
+                <span class="reward" data-reward-label>+10 koin</span>
+              </button>
+              <button class="btn ad-btn secondary" id="btnAdPopup">
+                <i data-lucide="picture-in-picture-2"></i>
+                <span class="grow">Rewarded Popup<small>Iklan pop-up berhadiah</small></span>
+                <span class="reward" data-reward-label>+10 koin</span>
+              </button>
+              <button class="btn ad-btn secondary" id="btnAdInApp">
+                <i data-lucide="layout-template"></i>
+                <span class="grow">In-App Interstitial<small>Iklan di dalam aplikasi</small></span>
+                <span class="reward" data-reward-label>+10 koin</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2><i data-lucide="calendar-check"></i> Check-in Harian</h2>
+            <p class="sub">Masuk setiap hari dan klaim bonus check-in sebesar <b style="color:#fff" id="checkinInfo">5 koin</b>.</p>
+            <button class="btn green" id="btnCheckin"><i data-lucide="gift"></i> Klaim Check-in Hari Ini</button>
+          </div>
+
+          <div class="card" id="notifCard" style="display:none">
+            <h2><i data-lucide="megaphone"></i> Pengumuman</h2>
+            <div id="notifList"></div>
+          </div>
+
+          <div class="card">
+            <h2><i data-lucide="link-2"></i> SmartLink / Direct Link</h2>
+            <p class="sub">Buka SmartLink resmi di bawah ini untuk mendukung aplikasi. Setiap kunjungan lewat link ini membantu penghasilan aplikasi tetap berjalan.</p>
+            <div id="smartlinkArea"></div>
+          </div>
+
+          <div class="card">
+            <h2><i data-lucide="badge-percent"></i> Sponsor</h2>
+            <div id="adsterraArea"></div>
+          </div>
+
+          <div class="card">
+            <h2><i data-lucide="users"></i> Ajak Teman, Dapat Bonus</h2>
+            <p class="sub">Bagikan kode referral kamu. Setiap teman yang bergabung lewat kode kamu memberi bonus <b style="color:#fff" id="refBonusInfo">50 koin</b> untuk kamu. Teman bergabung: <b style="color:#fff" id="refCount">0</b> orang.</p>
+            <label>Kode referral kamu</label>
+            <div class="refbox">
+              <code id="refCode">…</code>
+              <button class="btn small" id="btnCopyCode"><i data-lucide="copy"></i> Salin</button>
+            </div>
+            <label style="margin-top:12px">Tautan undangan</label>
+            <div class="refbox">
+              <code id="refLink">…</code>
+              <button class="btn small" id="btnCopyLink"><i data-lucide="share-2"></i> Salin</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TUGAS ================= -->
+        <section class="view" id="view-tasks">
+          <div class="card">
+            <h2><i data-lucide="list-checks"></i> Tugas Berhadiah</h2>
+            <p class="sub">Selesaikan tugas dari admin, lalu ketuk tombol Klaim untuk menerima koinnya. Setiap tugas hanya bisa diklaim satu kali.</p>
+            <div id="taskList"></div>
+          </div>
+        </section>
+
+        <!-- ================= TARIK ================= -->
+        <section class="view" id="view-withdraw">
+          <div class="card">
+            <h2><i data-lucide="banknote"></i> Tarik Saldo</h2>
+            <p class="sub">Saldo kamu: <b style="color:#fff" id="wdBalance">0 koin</b> (≈ <span id="wdUsd">$0.00</span>). Minimal penarikan <b style="color:#fff" id="wdMin">$1</b>. Koin dipotong saat permintaan dibuat; kalau admin menolak, koin kembali penuh.</p>
+            <form id="wdForm">
+              <div class="field">
+                <label for="wdMethod">Metode pembayaran</label>
+                <select id="wdMethod"></select>
+              </div>
+              <div class="field">
+                <label for="wdAmount">Jumlah penarikan (USD $)</label>
+                <input id="wdAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 1.00" required />
+              </div>
+              <div class="field">
+                <label for="wdAccount">Nomor akun / nomor HP / alamat dompet</label>
+                <input id="wdAccount" type="text" placeholder="Contoh: 081234567890" required />
+              </div>
+              <div class="field">
+                <label for="wdName">Nama pemilik akun</label>
+                <input id="wdName" type="text" placeholder="Nama sesuai akun tujuan" required />
+              </div>
+              <button class="btn" type="submit" id="wdSubmit"><i data-lucide="send"></i> Ajukan Penarikan</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2><i data-lucide="receipt-text"></i> Penarikan Saya</h2>
+            <div id="myWithdrawals"></div>
+          </div>
+        </section>
+
+        <!-- ================= RIWAYAT ================= -->
+        <section class="view" id="view-history">
+          <div class="card">
+            <h2><i data-lucide="history"></i> Riwayat Transaksi</h2>
+            <p class="sub">Semua koin yang masuk dan keluar dari akun kamu tercatat di sini.</p>
+            <div id="txList"></div>
+          </div>
+        </section>
+
+        <!-- ================= BANTUAN ================= -->
+        <section class="view" id="view-help">
+          <div class="card">
+            <h2><i data-lucide="circle-help"></i> Bantuan &amp; Panduan</h2>
+            <p class="sub" style="margin-bottom:0">Cara memakai aplikasi, panduan penghasilan untuk pemilik aplikasi, dan aturan yang wajib dipatuhi semua pengguna.</p>
+          </div>
+
+          <details class="help">
+            <summary><i data-lucide="mouse-pointer-click"></i> Cara Mendapat Koin <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <ol>
+                <li><b>Tonton iklan</b> — ketuk tombol iklan di tab Beranda dan tonton sampai selesai. Koin masuk otomatis.</li>
+                <li><b>Check-in harian</b> — klaim bonus setiap hari di tab Beranda.</li>
+                <li><b>Selesaikan tugas</b> — buka tugas di tab Tugas, kerjakan, lalu klaim hadiahnya.</li>
+                <li><b>Ajak teman</b> — bagikan kode referral kamu; setiap teman yang bergabung memberi kamu bonus koin.</li>
+                <li><b>Tarik saldo</b> — setelah mencapai minimal penarikan, ajukan penarikan di tab Tarik dan tunggu persetujuan admin.</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="help">
+            <summary><i data-lucide="user-plus"></i> Panduan Daftar Monetag (untuk Pemilik) <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <p>Monetag adalah jaringan iklan yang membayar setiap iklan yang tayang di aplikasi ini. Cara mendaftar:</p>
+              <ol>
+                <li>Buka <b>monetag.com</b> lalu klik <b>Sign Up</b> (Daftar).</li>
+                <li>Isi email, kata sandi, dan pilih tipe akun <b>Personal</b> (Pribadi), lalu verifikasi email.</li>
+                <li>Masuk ke dasbor, pilih menu <b>Telegram Mini Apps</b>, lalu tambahkan aplikasi/bot kamu.</li>
+                <li>Salin <b>Tag ID</b> dan <b>Zone ID</b> yang diberikan Monetag.</li>
+                <li>Aktifkan tiga format iklan: <b>Rewarded Interstitial</b>, <b>Rewarded Popup</b>, dan <b>In-App Interstitial</b>.</li>
+                <li>Tempel Tag ID dan Zone ID ke <b>Panel Admin → Pengaturan</b> di aplikasi ini. Perubahan langsung berlaku untuk semua pengguna.</li>
+                <li>Saldo penghasilan bisa dilihat di dasbor Monetag dan ditarik setelah mencapai ambang pembayaran Monetag.</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="help">
+            <summary><i data-lucide="link"></i> Cara Membuat &amp; Membagikan SmartLink <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <p>SmartLink (Direct Link) adalah satu tautan iklan cerdas dari Monetag yang otomatis menyesuaikan iklan dengan pengunjung. Cara membuatnya:</p>
+              <ol>
+                <li>Di dasbor Monetag, buka menu <b>SmartLink / Direct Link</b> lalu klik <b>Create SmartLink</b> (Buat SmartLink).</li>
+                <li>Beri nama, pilih kategori konten yang sesuai, lalu simpan. Monetag memberi satu URL unik.</li>
+                <li>Tempel URL itu ke <b>Panel Admin → Pengaturan → SmartLink</b> di aplikasi ini. Tombol SmartLink di tab Beranda akan mengarah ke sana.</li>
+                <li>Bagikan juga tautan itu di bio media sosial, deskripsi video, dan postingan kamu supaya makin banyak kunjungan yang sah.</li>
+              </ol>
+              <p>Penghasilan SmartLink tercatat di dasbor Monetag, terpisah dari saldo koin di aplikasi ini.</p>
+            </div>
+          </details>
+
+          <details class="help">
+            <summary><i data-lucide="globe"></i> Panduan Traffic Tier 1 via Gettr &amp; Mastodon <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <p>Pengunjung dari negara Tier 1 (Amerika Serikat, Inggris, Kanada, Australia, Jerman) bernilai iklan paling tinggi. Dua platform yang ramah untuk membagikan tautan aplikasi dan SmartLink:</p>
+              <p><b>Gettr</b></p>
+              <ol>
+                <li>Buat akun di <b>gettr.com</b>, lengkapi foto profil dan bio yang menyebut topik aplikasi kamu.</li>
+                <li>Pasang tautan bot Mini App dan SmartLink di bio profil.</li>
+                <li>Posting rutin konten berbahasa Inggris (tips, hiburan, kuis singkat) dan sisipkan tautan secara wajar — jangan spam tautan yang sama berulang-ulang.</li>
+                <li>Ikuti dan berinteraksi dengan akun berbahasa Inggris supaya postingan menjangkau audiens Tier 1.</li>
+              </ol>
+              <p><b>Mastodon</b></p>
+              <ol>
+                <li>Buat akun di server besar berbahasa Inggris, misalnya <b>mastodon.social</b>.</li>
+                <li>Isi bio dan kolom profil dengan tautan bot Mini App serta SmartLink.</li>
+                <li>Posting dengan tagar berbahasa Inggris yang relevan (misalnya #apps #telegram #rewards) dan balas percakapan orang lain dengan sopan.</li>
+                <li>Mastodon menolak spam: variasikan isi postingan dan jangan membanjiri linimasa dengan tautan saja.</li>
+              </ol>
+              <p>Kunci utamanya: konten asli yang menarik orang untuk membuka tautan atas kemauan sendiri. Kunjungan harus dari manusia asli yang benar-benar tertarik.</p>
+            </div>
+          </details>
+
+          <details class="help">
+            <summary><i data-lucide="layers"></i> Adsterra sebagai Alternatif <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <p>Selain Monetag, pemilik aplikasi bisa memakai <b>Adsterra</b> sebagai jaringan iklan pendamping:</p>
+              <ol>
+                <li>Daftar sebagai <b>Publisher</b> (Penerbit) di <b>adsterra.com</b> dan verifikasi akun.</li>
+                <li>Tambahkan situs/aplikasi kamu, lalu buat unit iklan <b>Direct Link</b> atau <b>Social Bar</b>.</li>
+                <li>Salin tautan Direct Link Adsterra dan tempel ke <b>Panel Admin → Pengaturan → Link Adsterra</b>.</li>
+                <li>Slot Sponsor di tab Beranda akan menampilkan tautan itu kepada pengguna.</li>
+              </ol>
+              <p>Penghasilan Adsterra tercatat di dasbor Adsterra masing-masing.</p>
+            </div>
+          </details>
+
+          <details class="help">
+            <summary><i data-lucide="octagon-alert"></i> Larangan Keras <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <p>Aktivitas berikut <b>dilarang keras</b> karena melanggar aturan Monetag, Adsterra, dan Telegram — akun bisa diblokir dan penghasilan hangus. Aplikasi ini memang <b>tidak menyediakan</b> fitur-fitur tersebut:</p>
+              <ul class="danger-list">
+                <li><b>Self-click (klik iklan sendiri)</b> — pemilik dan pengguna tidak boleh mengeklik/menonton iklan demi keuntungan sendiri di luar mekanisme hadiah resmi aplikasi.</li>
+                <li><b>Auto-ads (iklan otomatis)</b> — iklan hanya tayang saat pengguna mengetuk sendiri tombol tonton iklan. Tidak ada iklan yang muncul sendiri tanpa ketukan.</li>
+                <li><b>Auto-traffic (lalu lintas bot/otomatis)</b> — dilarang memakai bot, skrip, VPN massal, atau jasa traffic otomatis untuk membuat tayangan/kunjungan palsu.</li>
+              </ul>
+              <p>Penghasilan yang sah hanya datang dari pengguna asli yang memakai aplikasi atas kemauan sendiri.</p>
+            </div>
+          </details>
+
+          <details class="help">
+            <summary><i data-lucide="database"></i> Untuk Pemilik: Aturan Firestore <i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="body">
+              <p>Supaya aplikasi bisa membaca dan menulis data, Rules (Aturan) Firestore di proyek <b>miniearn-c14ce</b> harus mengizinkan pengguna yang sudah masuk (termasuk masuk anonim). Di Firebase Console → Firestore Database → Rules, pakai aturan awal berikut:</p>
+              <pre>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</pre>
+              <p>PIN bawaan Panel Admin adalah <code>admin123</code> — segera ganti lewat Panel Admin → Pengaturan setelah pertama kali masuk, karena halaman ini bersifat publik.</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- ================= ADMIN ================= -->
+        <section class="view" id="view-admin">
+          <div class="card" id="adminLock">
+            <h2><i data-lucide="lock"></i> Panel Admin Terkunci</h2>
+            <p class="sub">Masukkan PIN admin untuk membuka panel. PIN bawaan: <code style="background:var(--bg-soft);padding:1px 6px;border-radius:5px">admin123</code> — ganti segera setelah masuk.</p>
+            <form id="pinForm">
+              <div class="field">
+                <label for="pinInput">PIN Admin</label>
+                <input id="pinInput" type="password" inputmode="text" placeholder="Masukkan PIN admin" autocomplete="off" />
+              </div>
+              <button class="btn" type="submit"><i data-lucide="unlock"></i> Buka Panel Admin</button>
+            </form>
+          </div>
+
+          <div id="adminPanel" style="display:none">
+            <div class="card">
+              <h2><i data-lucide="layout-dashboard"></i> Statistik</h2>
+              <div class="admin-stats">
+                <div class="stat"><div class="v" id="admUsers">0</div><div class="k">Total pengguna</div></div>
+                <div class="stat"><div class="v" id="admPending">0</div><div class="k">Penarikan menunggu</div></div>
+                <div class="stat"><div class="v" id="admCoins">0</div><div class="k">Koin beredar</div></div>
+                <div class="stat"><div class="v" id="admPaid">$0.00</div><div class="k">Total dibayarkan</div></div>
+              </div>
+              <div class="btn-row" style="margin-top:12px">
+                <button class="btn secondary" id="btnRefreshAdmin"><i data-lucide="refresh-cw"></i> Muat Ulang</button>
+                <button class="btn secondary" id="btnLockAdmin"><i data-lucide="lock"></i> Kunci Panel</button>
+              </div>
+            </div>
+
+            <h3 class="sect-title">Pengaturan Aplikasi</h3>
+            <div class="card" style="margin-top:8px">
+              <form id="settingsForm">
+                <div class="field"><label for="sAppName">Nama aplikasi</label><input id="sAppName" type="text" /></div>
+                <div class="field"><label for="sCoinRate">Nilai koin — berapa koin untuk $1</label><input id="sCoinRate" type="number" min="1" step="1" /></div>
+                <div class="field"><label for="sAdReward">Hadiah per iklan (koin)</label><input id="sAdReward" type="number" min="0" step="1" /></div>
+                <div class="field"><label for="sCheckinReward">Hadiah check-in harian (koin)</label><input id="sCheckinReward" type="number" min="0" step="1" /></div>
+                <div class="field"><label for="sRefBonus">Bonus referral per teman (koin)</label><input id="sRefBonus" type="number" min="0" step="1" /></div>
+                <div class="field"><label for="sAdLimit">Batas iklan per hari per pengguna</label><input id="sAdLimit" type="number" min="0" step="1" /></div>
+                <div class="field"><label for="sMinWithdraw">Minimal penarikan (USD $)</label><input id="sMinWithdraw" type="number" min="0" step="0.01" /></div>
+                <div class="field"><label for="sPayMethods">Metode pembayaran (pisahkan dengan koma)</label><input id="sPayMethods" type="text" placeholder="DANA, OVO, GoPay, Transfer Bank, USDT" /></div>
+                <div class="field"><label for="sTagId">Monetag — Tag ID</label><input id="sTagId" type="text" /></div>
+                <div class="field"><label for="sZoneId">Monetag — Zone ID</label><input id="sZoneId" type="text" /></div>
+                <div class="field"><label for="sSmartLink">SmartLink / Direct Link Monetag (URL)</label><input id="sSmartLink" type="url" placeholder="https://…" /></div>
+                <div class="field"><label for="sAdsterra">Link Adsterra (URL)</label><input id="sAdsterra" type="url" placeholder="https://…" /></div>
+                <div class="field"><label for="sAdminPin">PIN Admin baru (kosongkan bila tidak diganti)</label><input id="sAdminPin" type="text" placeholder="••••••" autocomplete="off" /></div>
+                <button class="btn" type="submit"><i data-lucide="save"></i> Simpan Pengaturan</button>
+              </form>
+            </div>
+
+            <h3 class="sect-title">Permintaan Penarikan</h3>
+            <div id="admWithdrawals"></div>
+
+            <h3 class="sect-title">Kelola Tugas</h3>
+            <div class="card" style="margin-top:8px">
+              <form id="taskForm">
+                <div class="field"><label for="tTitle">Judul tugas</label><input id="tTitle" type="text" placeholder="Contoh: Ikuti kanal Telegram kami" required /></div>
+                <div class="field"><label for="tDesc">Deskripsi</label><input id="tDesc" type="text" placeholder="Penjelasan singkat tugas" /></div>
+                <div class="field"><label for="tLink">Tautan tugas (URL)</label><input id="tLink" type="url" placeholder="https://…" required /></div>
+                <div class="field"><label for="tReward">Hadiah (koin)</label><input id="tReward" type="number" min="1" step="1" value="20" required /></div>
+                <button class="btn" type="submit"><i data-lucide="plus-circle"></i> Tambah Tugas</button>
+              </form>
+              <div id="admTaskList"></div>
+            </div>
+
+            <h3 class="sect-title">Kirim Pengumuman</h3>
+            <div class="card" style="margin-top:8px">
+              <form id="notifForm">
+                <div class="field"><label for="nTitle">Judul pengumuman</label><input id="nTitle" type="text" placeholder="Contoh: Bonus akhir pekan!" required /></div>
+                <div class="field"><label for="nBody">Isi pengumuman</label><textarea id="nBody" rows="3" placeholder="Tulis pengumuman untuk semua pengguna…" required></textarea></div>
+                <button class="btn" type="submit"><i data-lucide="megaphone"></i> Kirim ke Semua Pengguna</button>
+              </form>
+            </div>
+
+            <h3 class="sect-title">Daftar Pengguna</h3>
+            <div id="admUserList"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom navigation -->
+    <nav class="tabbar">
+      <div class="inner">
+        <button class="tab active" data-view="home"><i data-lucide="home"></i>Beranda</button>
+        <button class="tab" data-view="tasks"><i data-lucide="list-checks"></i>Tugas</button>
+        <button class="tab" data-view="withdraw"><i data-lucide="wallet"></i>Tarik</button>
+        <button class="tab" data-view="history"><i data-lucide="history"></i>Riwayat</button>
+        <button class="tab" data-view="help"><i data-lucide="circle-help"></i>Bantuan</button>
+        <button class="tab" data-view="admin"><i data-lucide="shield"></i>Admin</button>
+      </div>
+    </nav>
+
+    <!-- Ad preview modal (shown only when the real Monetag SDK is unavailable) -->
+    <div class="modal-back" id="adModal">
+      <div class="modal">
+        <span class="slot-label">Pratinjau — Bukan Iklan Asli</span>
+        <h3><i data-lucide="triangle-alert"></i> Slot Pratinjau Iklan</h3>
+        <p style="color:var(--muted);font-size:14px;margin:0">SDK Monetag tidak tersedia di sini (biasanya karena aplikasi dibuka di luar Telegram atau koneksi iklan terblokir), jadi yang tampil hanyalah contoh tampilan slot iklan.</p>
+        <div class="fake-ad">
+          <div class="big">CONTOH SLOT IKLAN</div>
+          <div>Di aplikasi Telegram, ruang ini berisi iklan asli dari Monetag.</div>
+          <div style="margin-top:8px;font-size:12.5px">Pratinjau ditutup dalam <b id="fakeCount" style="color:#fff">5</b> detik…</div>
+        </div>
+        <p style="color:var(--muted);font-size:13px;margin:0 0 14px">Hadiah koin <b style="color:#fff">tidak</b> diberikan untuk pratinjau ini — hadiah hanya untuk iklan asli yang selesai ditonton lewat SDK Monetag di dalam Telegram.</p>
+        <button class="btn secondary" id="btnCloseAdModal">Tutup Pratinjau</button>
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script>
+      'use strict';
+      /* ============================================================
+         MiniEarn — Telegram Mini App penghasil koin
+         Backend: Firebase (Anonymous Auth + Firestore)
+         Iklan: Monetag SDK resmi (hanya tayang atas ketukan pengguna)
+         ============================================================ */
+
+      var firebaseConfig = {
+        apiKey: 'AIzaSyAA3f4LOQPvF48U1M5K99jIxkZ2Fxifgcg',
+        authDomain: 'miniearn-c14ce.firebaseapp.com',
+        projectId: 'miniearn-c14ce',
+        storageBucket: 'miniearn-c14ce.firebasestorage.app',
+        messagingSenderId: '654576095100',
+        appId: '1:654576095100:web:1075a341936142e83e5ef9'
+      };
+      var BOT_USERNAME = 'DadayEarningBot';
+
+      var DEFAULT_SETTINGS = {
+        appName: 'MiniEarn',
+        coinRate: 1000,          // koin per $1
+        adReward: 10,            // koin per iklan
+        checkinReward: 5,        // koin per check-in
+        referralBonus: 50,       // koin per teman bergabung
+        dailyAdLimit: 20,        // iklan per hari
+        minWithdraw: 1,          // USD
+        paymentMethods: ['DANA', 'OVO', 'GoPay', 'Transfer Bank', 'USDT'],
+        monetagTagId: '3598376',
+        monetagZoneId: '12373777',
+        smartLink: '',
+        adsterraLink: '',
+        adminPin: 'admin123'
+      };
+
+      /* ---------------- State ---------------- */
+      var db = null, auth = null;
+      var currentUser = null;      // firebase user
+      var userData = null;         // dokumen users/{uid}
+      var settings = Object.assign({}, DEFAULT_SETTINGS);
+      var adminUnlocked = false;
+      var startedTasks = {};       // taskId -> true (tugas sudah dibuka, siap klaim)
+      var monetagLoadedFor = null; // zone yang SDK-nya sudah dimuat
+      var unsubUser = null, unsubSettings = null;
+
+      /* ---------------- Helpers ---------------- */
+      function $(id){ return document.getElementById(id); }
+      function icons(){ if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }
+      function fmt(n){ return Number(n||0).toLocaleString('id-ID'); }
+      function fmtUsd(n){ return '$' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+      function esc(s){
+        return String(s == null ? '' : s)
+          .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      }
+      function todayKey(){
+        var d = new Date();
+        var m = ('0'+(d.getMonth()+1)).slice(-2), day = ('0'+d.getDate()).slice(-2);
+        return d.getFullYear() + '-' + m + '-' + day;
+      }
+      function fmtDate(ts){
+        if(!ts) return '-';
+        return new Date(ts).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      }
+      function toast(msg, kind){
+        var t = document.createElement('div');
+        t.className = 'toast' + (kind ? ' ' + kind : '');
+        t.textContent = msg;
+        $('toasts').appendChild(t);
+        setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 3600);
+      }
+      function errText(e){
+        if(!e) return 'Terjadi kesalahan.';
+        if(e.code === 'permission-denied'){
+          return 'Izin database ditolak (permission-denied). Pemilik aplikasi perlu memasang Rules Firestore yang mengizinkan pengguna yang sudah masuk — lihat tab Bantuan → "Untuk Pemilik: Aturan Firestore".';
+        }
+        return (e.message || String(e));
+      }
+      function showConnError(e){
+        var b = $('connBanner');
+        b.innerHTML = '<b>Koneksi database bermasalah.</b> ' + esc(errText(e));
+        b.classList.add('show');
+      }
+      function openLink(url){
+        if(!url) return;
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if(tg && tg.openLink){ try { tg.openLink(url); return; } catch(e){} }
+        window.open(url, '_blank');
+      }
+      function copyText(text, doneMsg){
+        function done(){ toast(doneMsg || 'Berhasil disalin.', 'ok'); }
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+        } else { fallback(); }
+        function fallback(){
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); }
+          catch(e){ toast('Gagal menyalin — salin manual ya.', 'err'); }
+          document.body.removeChild(ta);
+        }
+      }
+      function tgUser(){
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if(tg && tg.initDataUnsafe && tg.initDataUnsafe.user) return tg.initDataUnsafe.user;
+        return null;
+      }
+      function startParam(){
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if(tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) return tg.initDataUnsafe.start_param;
+        var q = new URLSearchParams(window.location.search);
+        return q.get('ref') || q.get('startapp') || q.get('start') || '';
+      }
+      function coinsToUsd(coins){ return (Number(coins||0) / (Number(settings.coinRate)||1000)); }
+    </script>
+    <script>
+      'use strict';
+      /* ---------------- Firebase init ---------------- */
+      function initFirebase(){
+        if(!window.firebase){
+          showConnError(new Error('Library Firebase gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.'));
+          $('loadingScreen').style.display = 'none';
+          return;
+        }
+        try {
+          firebase.initializeApp(firebaseConfig);
+          auth = firebase.auth();
+          db = firebase.firestore();
+        } catch(e){
+          showConnError(e);
+          $('loadingScreen').style.display = 'none';
+          return;
+        }
+        auth.onAuthStateChanged(function(user){
+          if(user){
+            currentUser = user;
+            bootUser();
+          } else {
+            auth.signInAnonymously().catch(function(e){
+              showConnError(e);
+              $('loadingScreen').style.display = 'none';
+              toast('Gagal masuk anonim: ' + errText(e), 'err');
+            });
+          }
+        });
+        listenSettings();
+      }
+
+      function listenSettings(){
+        db.collection('settings').doc('main').onSnapshot(function(snap){
+          if(snap.exists){
+            var s = snap.data() || {};
+            settings = Object.assign({}, DEFAULT_SETTINGS, s);
+            if(!Array.isArray(settings.paymentMethods) || !settings.paymentMethods.length){
+              settings.paymentMethods = DEFAULT_SETTINGS.paymentMethods.slice();
+            }
+          } else {
+            settings = Object.assign({}, DEFAULT_SETTINGS);
+            db.collection('settings').doc('main').set(settings).catch(function(){});
+          }
+          applySettings();
+          loadMonetagSdk();
+        }, function(e){ showConnError(e); });
+      }
+
+      function applySettings(){
+        document.title = settings.appName + ' — Aplikasi Penghasil Koin';
+        $('appName').textContent = settings.appName;
+        $('rateInfo').textContent = fmt(settings.coinRate) + ' koin = $1';
+        $('checkinInfo').textContent = fmt(settings.checkinReward) + ' koin';
+        $('refBonusInfo').textContent = fmt(settings.referralBonus) + ' koin';
+        $('wdMin').textContent = fmtUsd(settings.minWithdraw);
+        var labels = document.querySelectorAll('[data-reward-label]');
+        for(var i=0;i<labels.length;i++) labels[i].textContent = '+' + fmt(settings.adReward) + ' koin';
+        var sel = $('wdMethod');
+        var cur = sel.value;
+        sel.innerHTML = '';
+        settings.paymentMethods.forEach(function(m){
+          var o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o);
+        });
+        if(cur && settings.paymentMethods.indexOf(cur) >= 0) sel.value = cur;
+        renderSmartlink();
+        renderAdsterra();
+        if(userData) renderHome();
+        if(adminUnlocked) fillSettingsForm();
+      }
+
+      /* ---------------- Monetag SDK ---------------- */
+      function loadMonetagSdk(){
+        var zone = String(settings.monetagZoneId || '').trim();
+        if(!zone || monetagLoadedFor === zone) return;
+        monetagLoadedFor = zone;
+        var s = document.createElement('script');
+        s.src = '//libtl.com/sdk.js';
+        s.setAttribute('data-zone', zone);
+        s.setAttribute('data-sdk', 'show_' + zone);
+        s.async = true;
+        document.head.appendChild(s);
+      }
+      function monetagFn(){
+        var zone = String(settings.monetagZoneId || '').trim();
+        var fn = window['show_' + zone];
+        return (typeof fn === 'function') ? fn : null;
+      }
+
+      /* ---------------- User bootstrap ---------------- */
+      function makeRefCode(uid){
+        var tgu = tgUser();
+        if(tgu && tgu.id) return 'ME' + tgu.id;
+        return 'ME' + String(uid).replace(/[^a-zA-Z0-9]/g,'').slice(0,8).toUpperCase();
+      }
+
+      function bootUser(){
+        var uid = currentUser.uid;
+        var ref = db.collection('users').doc(uid);
+        ref.get().then(function(snap){
+          if(snap.exists){
+            attachUserListener();
+            return null;
+          }
+          var tgu = tgUser();
+          var data = {
+            coins: 0,
+            totalAds: 0,
+            totalEarnedCoins: 0,
+            adsToday: 0,
+            adsDate: todayKey(),
+            lastCheckin: '',
+            refCode: makeRefCode(uid),
+            referredBy: '',
+            referralCount: 0,
+            claimedTasks: [],
+            blocked: false,
+            tgId: tgu ? (tgu.id || null) : null,
+            tgUsername: tgu ? (tgu.username || '') : '',
+            tgName: tgu ? ([tgu.first_name, tgu.last_name].filter(Boolean).join(' ') || 'Pengguna') : 'Pengguna Web',
+            createdAt: Date.now()
+          };
+          return ref.set(data).then(function(){
+            attachUserListener();
+            handleReferralOnJoin(data.refCode);
+          });
+        }).catch(function(e){
+          showConnError(e);
+          $('loadingScreen').style.display = 'none';
+        });
+      }
+
+      function handleReferralOnJoin(myRefCode){
+        var sp = startParam();
+        if(!sp) return;
+        var code = String(sp).replace(/^ref_/, '').trim();
+        if(!code || code === myRefCode) return;
+        db.collection('users').where('refCode','==',code).limit(1).get().then(function(qs){
+          if(qs.empty) return;
+          var doc = qs.docs[0];
+          if(doc.id === currentUser.uid) return;
+          var bonus = Number(settings.referralBonus) || 0;
+          var batch = db.batch();
+          batch.update(doc.ref, {
+            coins: firebase.firestore.FieldValue.increment(bonus),
+            totalEarnedCoins: firebase.firestore.FieldValue.increment(bonus),
+            referralCount: firebase.firestore.FieldValue.increment(1)
+          });
+          batch.update(db.collection('users').doc(currentUser.uid), { referredBy: code });
+          var txRef = db.collection('transactions').doc();
+          batch.set(txRef, {
+            uid: doc.id, type: 'referral', amount: bonus,
+            note: 'Bonus referral — teman baru bergabung', createdAt: Date.now()
+          });
+          return batch.commit();
+        }).catch(function(){ /* referral gagal tidak menghalangi pemakaian aplikasi */ });
+      }
+
+      function attachUserListener(){
+        if(unsubUser) return;
+        unsubUser = db.collection('users').doc(currentUser.uid).onSnapshot(function(snap){
+          if(!snap.exists) return;
+          userData = snap.data();
+          $('loadingScreen').style.display = 'none';
+          if(userData.blocked){
+            $('blockedScreen').style.display = 'block';
+            $('mainContent').style.display = 'none';
+            icons();
+            return;
+          }
+          $('blockedScreen').style.display = 'none';
+          $('mainContent').style.display = 'block';
+          renderIdentity();
+          renderHome();
+          renderWithdrawSummary();
+          icons();
+        }, function(e){
+          showConnError(e);
+          $('loadingScreen').style.display = 'none';
+        });
+        loadNotifications();
+        loadTasks();
+        loadMyWithdrawals();
+        loadTransactions();
+      }
+
+      function renderIdentity(){
+        var tgu = tgUser();
+        var name = (userData && userData.tgName) || (tgu ? tgu.first_name : '') || 'Pengguna';
+        $('whoName').textContent = name;
+        var un = (userData && userData.tgUsername) || (tgu && tgu.username) || '';
+        $('whoUser').textContent = un ? '@' + un : (window.Telegram && window.Telegram.WebApp ? 'Telegram Mini App' : 'Mode browser');
+      }
+
+      /* ---------------- Transaksi & kredit ---------------- */
+      function addTx(uid, type, amount, note){
+        return db.collection('transactions').add({
+          uid: uid, type: type, amount: amount, note: note, createdAt: Date.now()
+        });
+      }
+      function creditCoins(amount, type, note){
+        var upd = {
+          coins: firebase.firestore.FieldValue.increment(amount),
+          totalEarnedCoins: firebase.firestore.FieldValue.increment(amount)
+        };
+        return db.collection('users').doc(currentUser.uid).update(upd)
+          .then(function(){ return addTx(currentUser.uid, type, amount, note); });
+      }
+
+      /* ---------------- Render: Beranda ---------------- */
+      function adsTodayCount(){
+        if(!userData) return 0;
+        return userData.adsDate === todayKey() ? Number(userData.adsToday||0) : 0;
+      }
+      function renderHome(){
+        if(!userData) return;
+        var coins = Number(userData.coins||0);
+        $('balCoins').textContent = fmt(coins);
+        $('balUsd').textContent = fmtUsd(coinsToUsd(coins));
+        var today = adsTodayCount();
+        var limit = Number(settings.dailyAdLimit)||0;
+        $('statAdsToday').textContent = today + '/' + limit;
+        $('statAdsTotal').textContent = fmt(userData.totalAds||0);
+        $('statEarned').textContent = fmtUsd(coinsToUsd(userData.totalEarnedCoins||0));
+        $('adsLeft').textContent = Math.max(0, limit - today);
+        var done = today >= limit;
+        ['btnAdInterstitial','btnAdPopup','btnAdInApp'].forEach(function(id){
+          $(id).disabled = done;
+        });
+        var ck = $('btnCheckin');
+        if(userData.lastCheckin === todayKey()){
+          ck.disabled = true;
+          ck.innerHTML = '<i data-lucide="check"></i> Sudah Check-in Hari Ini';
+        } else {
+          ck.disabled = false;
+          ck.innerHTML = '<i data-lucide="gift"></i> Klaim Check-in Hari Ini (+' + fmt(settings.checkinReward) + ' koin)';
+        }
+        $('refCode').textContent = userData.refCode || '…';
+        $('refLink').textContent = 'https://t.me/' + BOT_USERNAME + '?start=' + (userData.refCode || '');
+        $('refCount').textContent = fmt(userData.referralCount||0);
+        icons();
+      }
+
+      function renderSmartlink(){
+        var area = $('smartlinkArea');
+        if(settings.smartLink){
+          area.innerHTML = '';
+          var b = document.createElement('button');
+          b.className = 'btn secondary';
+          b.innerHTML = '<i data-lucide="external-link"></i> Buka SmartLink';
+          b.addEventListener('click', function(){ openLink(settings.smartLink); });
+          area.appendChild(b);
+        } else {
+          area.innerHTML = '<div class="slot-box"><i data-lucide="link-2-off"></i>SmartLink belum diatur oleh admin.<br/>Admin dapat menempel URL SmartLink Monetag di Panel Admin → Pengaturan.</div>';
+        }
+        icons();
+      }
+      function renderAdsterra(){
+        var area = $('adsterraArea');
+        if(settings.adsterraLink){
+          area.innerHTML = '';
+          var wrap = document.createElement('div');
+          var lab = document.createElement('span');
+          lab.className = 'slot-label'; lab.textContent = 'Iklan — Adsterra';
+          var b = document.createElement('button');
+          b.className = 'btn secondary';
+          b.innerHTML = '<i data-lucide="external-link"></i> Kunjungi Sponsor';
+          b.addEventListener('click', function(){ openLink(settings.adsterraLink); });
+          wrap.appendChild(lab); wrap.appendChild(b);
+          area.appendChild(wrap);
+        } else {
+          area.innerHTML = '<span class="slot-label">Slot Iklan — Adsterra</span><div class="slot-box"><i data-lucide="layout-template"></i>Slot sponsor Adsterra masih kosong.<br/>Admin dapat menempel Direct Link Adsterra di Panel Admin → Pengaturan.</div>';
+        }
+        icons();
+      }
+
+      /* ---------------- Pengumuman ---------------- */
+      function loadNotifications(){
+        db.collection('notifications').orderBy('createdAt','desc').limit(5).onSnapshot(function(qs){
+          var items = [];
+          qs.forEach(function(d){ items.push(d.data()); });
+          if(!items.length){ $('notifCard').style.display = 'none'; return; }
+          $('notifCard').style.display = 'block';
+          $('notifList').innerHTML = items.map(function(n){
+            return '<div class="item"><div class="title">' + esc(n.title) + '</div>' +
+              '<div class="desc">' + esc(n.body) + '</div>' +
+              '<div class="meta">' + fmtDate(n.createdAt) + '</div></div>';
+          }).join('');
+          icons();
+        }, function(){ $('notifCard').style.display = 'none'; });
+      }
+
+      /* ---------------- Iklan Monetag ---------------- */
+      var adBusy = false;
+      function watchAd(kind){
+        if(adBusy) return;
+        if(!userData || userData.blocked) return;
+        var limit = Number(settings.dailyAdLimit)||0;
+        if(adsTodayCount() >= limit){
+          toast('Kuota iklan hari ini sudah habis (' + limit + '/hari). Coba lagi besok ya.', 'err');
+          return;
+        }
+        var fn = monetagFn();
+        if(!fn){
+          showAdPreview();
+          return;
+        }
+        adBusy = true;
+        setAdButtonsBusy(true);
+        var promise;
+        try {
+          if(kind === 'pop') promise = fn('pop');
+          else if(kind === 'inapp') promise = fn({ type: 'inApp', inAppSettings: { frequency: 1, capping: 0.1, interval: 30, timeout: 5, everyPage: false } });
+          else promise = fn();
+        } catch(e){
+          adBusy = false; setAdButtonsBusy(false);
+          showAdPreview();
+          return;
+        }
+        Promise.resolve(promise).then(function(){
+          adBusy = false; setAdButtonsBusy(false);
+          grantAdReward();
+        }).catch(function(){
+          adBusy = false; setAdButtonsBusy(false);
+          toast('Iklan belum selesai ditonton atau tidak tersedia — hadiah tidak diberikan. Silakan coba lagi.', 'err');
+        });
+      }
+      function setAdButtonsBusy(busy){
+        ['btnAdInterstitial','btnAdPopup','btnAdInApp'].forEach(function(id){
+          var b = $(id);
+          if(busy){ b.disabled = true; }
+          else if(userData){ b.disabled = adsTodayCount() >= (Number(settings.dailyAdLimit)||0); }
+        });
+      }
+      function grantAdReward(){
+        var reward = Number(settings.adReward)||0;
+        var today = todayKey();
+        var newCount = (userData.adsDate === today ? Number(userData.adsToday||0) : 0) + 1;
+        db.collection('users').doc(currentUser.uid).update({
+          coins: firebase.firestore.FieldValue.increment(reward),
+          totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
+          totalAds: firebase.firestore.FieldValue.increment(1),
+          adsToday: newCount,
+          adsDate: today
+        }).then(function(){
+          return addTx(currentUser.uid, 'ad', reward, 'Hadiah menonton iklan');
+        }).then(function(){
+          toast('Selamat! +' + fmt(reward) + ' koin dari iklan.', 'ok');
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+
+      /* Pratinjau jujur saat SDK Monetag tidak tersedia */
+      var fakeTimer = null;
+      function showAdPreview(){
+        $('adModal').classList.add('show');
+        icons();
+        var left = 5;
+        $('fakeCount').textContent = left;
+        if(fakeTimer) clearInterval(fakeTimer);
+        fakeTimer = setInterval(function(){
+          left--;
+          if(left <= 0){ closeAdPreview(); }
+          else { $('fakeCount').textContent = left; }
+        }, 1000);
+      }
+      function closeAdPreview(){
+        if(fakeTimer){ clearInterval(fakeTimer); fakeTimer = null; }
+        $('adModal').classList.remove('show');
+      }
+
+      /* ---------------- Check-in ---------------- */
+      function doCheckin(){
+        if(!userData) return;
+        if(userData.lastCheckin === todayKey()){
+          toast('Kamu sudah check-in hari ini. Kembali besok ya!', 'err');
+          return;
+        }
+        var reward = Number(settings.checkinReward)||0;
+        var btn = $('btnCheckin');
+        btn.disabled = true;
+        db.collection('users').doc(currentUser.uid).update({
+          coins: firebase.firestore.FieldValue.increment(reward),
+          totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
+          lastCheckin: todayKey()
+        }).then(function(){
+          return addTx(currentUser.uid, 'checkin', reward, 'Bonus check-in harian');
+        }).then(function(){
+          toast('Check-in berhasil! +' + fmt(reward) + ' koin.', 'ok');
+        }).catch(function(e){
+          btn.disabled = false;
+          toast(errText(e), 'err');
+        });
+      }
+    </script>
+    <script>
+      'use strict';
+      /* ---------------- Tugas ---------------- */
+      var tasksCache = [];
+      function loadTasks(){
+        db.collection('tasks').orderBy('createdAt','desc').onSnapshot(function(qs){
+          tasksCache = [];
+          qs.forEach(function(d){
+            var t = d.data(); t.id = d.id;
+            if(t.active !== false) tasksCache.push(t);
+          });
+          renderTasks();
+          if(adminUnlocked) renderAdminTasks();
+        }, function(e){ showConnError(e); });
+      }
+      function taskClaimed(tid){
+        return userData && Array.isArray(userData.claimedTasks) && userData.claimedTasks.indexOf(tid) >= 0;
+      }
+      function renderTasks(){
+        var box = $('taskList');
+        if(!tasksCache.length){
+          box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada tugas saat ini. Cek lagi nanti ya.</div>';
+          icons(); return;
+        }
+        box.innerHTML = '';
+        tasksCache.forEach(function(t){
+          var claimed = taskClaimed(t.id);
+          var item = document.createElement('div');
+          item.className = 'item';
+          var btnHtml;
+          if(claimed){
+            btnHtml = '<button class="btn small green" disabled><i data-lucide="check"></i> Sudah Diklaim</button>';
+          } else if(startedTasks[t.id]){
+            btnHtml = '<button class="btn small" data-claim="' + t.id + '"><i data-lucide="gift"></i> Klaim ' + fmt(t.reward) + ' Koin</button>';
+          } else {
+            btnHtml = '<button class="btn small secondary" data-open="' + t.id + '"><i data-lucide="external-link"></i> Kerjakan</button>';
+          }
+          item.innerHTML =
+            '<div class="row"><div class="grow">' +
+            '<div class="title">' + esc(t.title) + '</div>' +
+            (t.desc ? '<div class="desc">' + esc(t.desc) + '</div>' : '') +
+            '<div class="meta"><span class="pill reward">+' + fmt(t.reward) + ' koin</span></div>' +
+            '</div><div>' + btnHtml + '</div></div>';
+          box.appendChild(item);
+        });
+        box.querySelectorAll('[data-open]').forEach(function(b){
+          b.addEventListener('click', function(){
+            var t = tasksCache.filter(function(x){ return x.id === b.getAttribute('data-open'); })[0];
+            if(!t) return;
+            startedTasks[t.id] = true;
+            openLink(t.link);
+            renderTasks();
+            toast('Tugas dibuka. Selesaikan tugasnya, lalu kembali ke sini dan ketuk Klaim.', 'ok');
+          });
+        });
+        box.querySelectorAll('[data-claim]').forEach(function(b){
+          b.addEventListener('click', function(){ claimTask(b.getAttribute('data-claim')); });
+        });
+        icons();
+      }
+      function claimTask(tid){
+        var t = tasksCache.filter(function(x){ return x.id === tid; })[0];
+        if(!t || !userData) return;
+        if(taskClaimed(tid)){ toast('Tugas ini sudah pernah diklaim.', 'err'); return; }
+        var reward = Number(t.reward)||0;
+        db.collection('users').doc(currentUser.uid).update({
+          coins: firebase.firestore.FieldValue.increment(reward),
+          totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
+          claimedTasks: firebase.firestore.FieldValue.arrayUnion(tid)
+        }).then(function(){
+          return addTx(currentUser.uid, 'task', reward, 'Hadiah tugas: ' + t.title);
+        }).then(function(){
+          toast('Tugas selesai! +' + fmt(reward) + ' koin.', 'ok');
+          renderTasks();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+
+      /* ---------------- Penarikan (pengguna) ---------------- */
+      function renderWithdrawSummary(){
+        if(!userData) return;
+        var coins = Number(userData.coins||0);
+        $('wdBalance').textContent = fmt(coins) + ' koin';
+        $('wdUsd').textContent = fmtUsd(coinsToUsd(coins));
+      }
+      function submitWithdraw(ev){
+        ev.preventDefault();
+        if(!userData) return;
+        var method = $('wdMethod').value;
+        var amount = parseFloat($('wdAmount').value);
+        var account = $('wdAccount').value.trim();
+        var name = $('wdName').value.trim();
+        if(!method){ toast('Pilih metode pembayaran dulu.', 'err'); return; }
+        if(isNaN(amount) || amount <= 0){ toast('Isi jumlah penarikan yang benar.', 'err'); return; }
+        if(amount < Number(settings.minWithdraw)){
+          toast('Minimal penarikan adalah ' + fmtUsd(settings.minWithdraw) + '.', 'err'); return;
+        }
+        if(!account || !name){ toast('Lengkapi nomor akun dan nama pemilik akun.', 'err'); return; }
+        var coinsNeeded = Math.round(amount * (Number(settings.coinRate)||1000));
+        if(Number(userData.coins||0) < coinsNeeded){
+          toast('Saldo koin tidak cukup. Butuh ' + fmt(coinsNeeded) + ' koin untuk ' + fmtUsd(amount) + '.', 'err'); return;
+        }
+        var btn = $('wdSubmit');
+        btn.disabled = true;
+        var wdRef = db.collection('withdrawals').doc();
+        var batch = db.batch();
+        batch.update(db.collection('users').doc(currentUser.uid), {
+          coins: firebase.firestore.FieldValue.increment(-coinsNeeded)
+        });
+        batch.set(wdRef, {
+          uid: currentUser.uid,
+          tgName: userData.tgName || '', tgUsername: userData.tgUsername || '',
+          method: method, amountUsd: amount, coins: coinsNeeded,
+          account: account, accountName: name,
+          status: 'pending', createdAt: Date.now()
+        });
+        var txRef = db.collection('transactions').doc();
+        batch.set(txRef, {
+          uid: currentUser.uid, type: 'withdraw', amount: -coinsNeeded,
+          note: 'Permintaan penarikan ' + fmtUsd(amount) + ' via ' + method, createdAt: Date.now()
+        });
+        batch.commit().then(function(){
+          $('wdForm').reset();
+          toast('Permintaan penarikan terkirim. Menunggu persetujuan admin.', 'ok');
+        }).catch(function(e){ toast(errText(e), 'err'); })
+          .then(function(){ btn.disabled = false; });
+      }
+      function statusPill(st){
+        if(st === 'approved') return '<span class="pill approved">Disetujui</span>';
+        if(st === 'rejected') return '<span class="pill rejected">Ditolak</span>';
+        return '<span class="pill pending">Menunggu</span>';
+      }
+      function loadMyWithdrawals(){
+        db.collection('withdrawals').where('uid','==',currentUser.uid)
+          .onSnapshot(function(qs){
+            var items = [];
+            qs.forEach(function(d){ var w = d.data(); w.id = d.id; items.push(w); });
+            items.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+            var box = $('myWithdrawals');
+            if(!items.length){
+              box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada permintaan penarikan.</div>';
+            } else {
+              box.innerHTML = items.map(function(w){
+                return '<div class="item"><div class="row"><div class="grow">' +
+                  '<div class="title">' + fmtUsd(w.amountUsd) + ' · ' + esc(w.method) + '</div>' +
+                  '<div class="desc">' + esc(w.account) + ' a.n. ' + esc(w.accountName) + ' · ' + fmt(w.coins) + ' koin</div>' +
+                  '<div class="meta">' + fmtDate(w.createdAt) + '</div></div>' +
+                  '<div>' + statusPill(w.status) + '</div></div></div>';
+              }).join('');
+            }
+            icons();
+          }, function(){});
+      }
+
+      /* ---------------- Riwayat ---------------- */
+      function loadTransactions(){
+        db.collection('transactions').where('uid','==',currentUser.uid)
+          .onSnapshot(function(qs){
+            var items = [];
+            qs.forEach(function(d){ items.push(d.data()); });
+            items.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+            items = items.slice(0, 60);
+            var box = $('txList');
+            if(!items.length){
+              box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada transaksi. Tonton iklan atau klaim check-in untuk memulai.</div>';
+            } else {
+              box.innerHTML = items.map(function(t){
+                var pos = Number(t.amount||0) >= 0;
+                return '<div class="item"><div class="row"><div class="grow">' +
+                  '<div class="title" style="font-size:14px">' + esc(t.note || t.type || 'Transaksi') + '</div>' +
+                  '<div class="meta">' + fmtDate(t.createdAt) + '</div></div>' +
+                  '<div class="' + (pos ? 'amt-pos' : 'amt-neg') + '">' + (pos ? '+' : '') + fmt(t.amount) + ' koin</div></div></div>';
+              }).join('');
+            }
+            icons();
+          }, function(){});
+      }
+
+      /* ================= ADMIN ================= */
+      function tryUnlockAdmin(ev){
+        ev.preventDefault();
+        var pin = $('pinInput').value;
+        if(pin === String(settings.adminPin || 'admin123')){
+          adminUnlocked = true;
+          $('adminLock').style.display = 'none';
+          $('adminPanel').style.display = 'block';
+          fillSettingsForm();
+          loadAdminData();
+          toast('Panel Admin terbuka.', 'ok');
+        } else {
+          toast('PIN salah. Coba lagi.', 'err');
+        }
+        $('pinInput').value = '';
+        icons();
+      }
+      function lockAdmin(){
+        adminUnlocked = false;
+        $('adminLock').style.display = 'block';
+        $('adminPanel').style.display = 'none';
+        icons();
+      }
+      function fillSettingsForm(){
+        if(!adminUnlocked) return;
+        $('sAppName').value = settings.appName || '';
+        $('sCoinRate').value = settings.coinRate;
+        $('sAdReward').value = settings.adReward;
+        $('sCheckinReward').value = settings.checkinReward;
+        $('sRefBonus').value = settings.referralBonus;
+        $('sAdLimit').value = settings.dailyAdLimit;
+        $('sMinWithdraw').value = settings.minWithdraw;
+        $('sPayMethods').value = (settings.paymentMethods || []).join(', ');
+        $('sTagId').value = settings.monetagTagId || '';
+        $('sZoneId').value = settings.monetagZoneId || '';
+        $('sSmartLink').value = settings.smartLink || '';
+        $('sAdsterra').value = settings.adsterraLink || '';
+        $('sAdminPin').value = '';
+      }
+      function saveSettings(ev){
+        ev.preventDefault();
+        var methods = $('sPayMethods').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+        var upd = {
+          appName: $('sAppName').value.trim() || 'MiniEarn',
+          coinRate: Math.max(1, parseInt($('sCoinRate').value, 10) || 1000),
+          adReward: Math.max(0, parseInt($('sAdReward').value, 10) || 0),
+          checkinReward: Math.max(0, parseInt($('sCheckinReward').value, 10) || 0),
+          referralBonus: Math.max(0, parseInt($('sRefBonus').value, 10) || 0),
+          dailyAdLimit: Math.max(0, parseInt($('sAdLimit').value, 10) || 0),
+          minWithdraw: Math.max(0, parseFloat($('sMinWithdraw').value) || 0),
+          paymentMethods: methods.length ? methods : DEFAULT_SETTINGS.paymentMethods.slice(),
+          monetagTagId: $('sTagId').value.trim(),
+          monetagZoneId: $('sZoneId').value.trim(),
+          smartLink: $('sSmartLink').value.trim(),
+          adsterraLink: $('sAdsterra').value.trim()
+        };
+        var newPin = $('sAdminPin').value.trim();
+        if(newPin) upd.adminPin = newPin;
+        db.collection('settings').doc('main').set(upd, { merge: true }).then(function(){
+          toast('Pengaturan tersimpan dan langsung berlaku untuk semua pengguna.', 'ok');
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+
+      var admUsersCache = [], admWdCache = [];
+      function loadAdminData(){
+        if(!adminUnlocked) return;
+        db.collection('users').limit(200).get().then(function(qs){
+          admUsersCache = [];
+          qs.forEach(function(d){ var u = d.data(); u.id = d.id; admUsersCache.push(u); });
+          renderAdminStats();
+          renderAdminUsers();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+        db.collection('withdrawals').limit(200).get().then(function(qs){
+          admWdCache = [];
+          qs.forEach(function(d){ var w = d.data(); w.id = d.id; admWdCache.push(w); });
+          admWdCache.sort(function(a,b){
+            var pa = a.status === 'pending' ? 0 : 1, pb = b.status === 'pending' ? 0 : 1;
+            if(pa !== pb) return pa - pb;
+            return (b.createdAt||0) - (a.createdAt||0);
+          });
+          renderAdminStats();
+          renderAdminWithdrawals();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+        renderAdminTasks();
+      }
+      function renderAdminStats(){
+        var totalCoins = admUsersCache.reduce(function(s,u){ return s + Number(u.coins||0); }, 0);
+        var pending = admWdCache.filter(function(w){ return w.status === 'pending'; }).length;
+        var paid = admWdCache.filter(function(w){ return w.status === 'approved'; })
+          .reduce(function(s,w){ return s + Number(w.amountUsd||0); }, 0);
+        $('admUsers').textContent = fmt(admUsersCache.length);
+        $('admPending').textContent = fmt(pending);
+        $('admCoins').textContent = fmt(totalCoins);
+        $('admPaid').textContent = fmtUsd(paid);
+      }
+      function renderAdminWithdrawals(){
+        var box = $('admWithdrawals');
+        if(!admWdCache.length){
+          box.innerHTML = '<div class="card" style="margin-top:8px"><div class="empty"><i data-lucide="inbox"></i>Belum ada permintaan penarikan.</div></div>';
+          icons(); return;
+        }
+        box.innerHTML = '';
+        admWdCache.forEach(function(w){
+          var item = document.createElement('div');
+          item.className = 'item';
+          var actions = '';
+          if(w.status === 'pending'){
+            actions = '<div class="btn-row" style="margin-top:10px">' +
+              '<button class="btn small green" data-approve="' + w.id + '"><i data-lucide="check"></i> Setujui</button>' +
+              '<button class="btn small red" data-reject="' + w.id + '"><i data-lucide="x"></i> Tolak &amp; Kembalikan Koin</button></div>';
+          }
+          item.innerHTML =
+            '<div class="row"><div class="grow">' +
+            '<div class="title">' + fmtUsd(w.amountUsd) + ' · ' + esc(w.method) + '</div>' +
+            '<div class="desc">Dari: ' + esc(w.tgName || '-') + (w.tgUsername ? ' (@' + esc(w.tgUsername) + ')' : '') + '</div>' +
+            '<div class="desc">Tujuan: ' + esc(w.account) + ' a.n. ' + esc(w.accountName) + ' · ' + fmt(w.coins) + ' koin</div>' +
+            '<div class="meta">' + fmtDate(w.createdAt) + '</div></div>' +
+            '<div>' + statusPill(w.status) + '</div></div>' + actions;
+          box.appendChild(item);
+        });
+        box.querySelectorAll('[data-approve]').forEach(function(b){
+          b.addEventListener('click', function(){ decideWithdraw(b.getAttribute('data-approve'), true); });
+        });
+        box.querySelectorAll('[data-reject]').forEach(function(b){
+          b.addEventListener('click', function(){ decideWithdraw(b.getAttribute('data-reject'), false); });
+        });
+        icons();
+      }
+      function decideWithdraw(wid, approve){
+        var w = admWdCache.filter(function(x){ return x.id === wid; })[0];
+        if(!w || w.status !== 'pending') return;
+        var batch = db.batch();
+        batch.update(db.collection('withdrawals').doc(wid), {
+          status: approve ? 'approved' : 'rejected',
+          decidedAt: Date.now()
+        });
+        if(!approve){
+          batch.update(db.collection('users').doc(w.uid), {
+            coins: firebase.firestore.FieldValue.increment(Number(w.coins)||0)
+          });
+          var txRef = db.collection('transactions').doc();
+          batch.set(txRef, {
+            uid: w.uid, type: 'refund', amount: Number(w.coins)||0,
+            note: 'Koin dikembalikan — penarikan ' + fmtUsd(w.amountUsd) + ' ditolak admin', createdAt: Date.now()
+          });
+        }
+        batch.commit().then(function(){
+          toast(approve ? 'Penarikan disetujui.' : 'Penarikan ditolak dan koin dikembalikan ke pengguna.', 'ok');
+          loadAdminData();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+      function renderAdminUsers(){
+        var box = $('admUserList');
+        if(!admUsersCache.length){
+          box.innerHTML = '<div class="card" style="margin-top:8px"><div class="empty"><i data-lucide="inbox"></i>Belum ada pengguna terdaftar.</div></div>';
+          icons(); return;
+        }
+        box.innerHTML = '';
+        admUsersCache.forEach(function(u){
+          var item = document.createElement('div');
+          item.className = 'item';
+          item.innerHTML =
+            '<div class="row"><div class="grow">' +
+            '<div class="title">' + esc(u.tgName || 'Pengguna') + (u.blocked ? ' <span class="pill rejected">Diblokir</span>' : '') + '</div>' +
+            '<div class="desc">' + (u.tgUsername ? '@' + esc(u.tgUsername) + ' · ' : '') + 'Kode: ' + esc(u.refCode || '-') + ' · Iklan: ' + fmt(u.totalAds||0) + ' · Referral: ' + fmt(u.referralCount||0) + '</div>' +
+            '<div class="desc">Saldo: <b style="color:#fff">' + fmt(u.coins||0) + ' koin</b> (≈ ' + fmtUsd(coinsToUsd(u.coins||0)) + ') · Total penghasilan: ' + fmt(u.totalEarnedCoins||0) + ' koin</div>' +
+            '</div></div>' +
+            '<div class="inline-form" style="margin-top:10px">' +
+              '<input type="number" step="1" placeholder="Saldo baru (koin)" id="bal-' + u.id + '" />' +
+              '<button class="btn small secondary" data-setbal="' + u.id + '">Atur Saldo</button>' +
+              '<button class="btn small ' + (u.blocked ? 'green' : 'red') + '" data-block="' + u.id + '">' + (u.blocked ? 'Buka Blokir' : 'Blokir') + '</button>' +
+            '</div>';
+          box.appendChild(item);
+        });
+        box.querySelectorAll('[data-setbal]').forEach(function(b){
+          b.addEventListener('click', function(){
+            var uid = b.getAttribute('data-setbal');
+            var v = parseInt($('bal-' + uid).value, 10);
+            if(isNaN(v) || v < 0){ toast('Isi saldo baru yang benar (0 atau lebih).', 'err'); return; }
+            db.collection('users').doc(uid).update({ coins: v }).then(function(){
+              toast('Saldo pengguna diperbarui menjadi ' + fmt(v) + ' koin.', 'ok');
+              loadAdminData();
+            }).catch(function(e){ toast(errText(e), 'err'); });
+          });
+        });
+        box.querySelectorAll('[data-block]').forEach(function(b){
+          b.addEventListener('click', function(){
+            var uid = b.getAttribute('data-block');
+            var u = admUsersCache.filter(function(x){ return x.id === uid; })[0];
+            db.collection('users').doc(uid).update({ blocked: !(u && u.blocked) }).then(function(){
+              toast(u && u.blocked ? 'Blokir pengguna dibuka.' : 'Pengguna diblokir.', 'ok');
+              loadAdminData();
+            }).catch(function(e){ toast(errText(e), 'err'); });
+          });
+        });
+        icons();
+      }
+      function renderAdminTasks(){
+        var box = $('admTaskList');
+        if(!box) return;
+        if(!tasksCache.length){
+          box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada tugas. Tambahkan lewat formulir di atas.</div>';
+          icons(); return;
+        }
+        box.innerHTML = '';
+        tasksCache.forEach(function(t){
+          var item = document.createElement('div');
+          item.className = 'item';
+          item.innerHTML =
+            '<div class="row"><div class="grow">' +
+            '<div class="title">' + esc(t.title) + '</div>' +
+            '<div class="desc">+' + fmt(t.reward) + ' koin · ' + esc(t.link) + '</div></div>' +
+            '<div><button class="btn small red" data-deltask="' + t.id + '"><i data-lucide="trash-2"></i> Hapus</button></div></div>';
+          box.appendChild(item);
+        });
+        box.querySelectorAll('[data-deltask]').forEach(function(b){
+          b.addEventListener('click', function(){
+            db.collection('tasks').doc(b.getAttribute('data-deltask')).delete().then(function(){
+              toast('Tugas dihapus.', 'ok');
+            }).catch(function(e){ toast(errText(e), 'err'); });
+          });
+        });
+        icons();
+      }
+      function addTask(ev){
+        ev.preventDefault();
+        var title = $('tTitle').value.trim();
+        var link = $('tLink').value.trim();
+        var reward = parseInt($('tReward').value, 10);
+        if(!title || !link || isNaN(reward) || reward <= 0){
+          toast('Lengkapi judul, tautan, dan hadiah tugas.', 'err'); return;
+        }
+        db.collection('tasks').add({
+          title: title, desc: $('tDesc').value.trim(), link: link,
+          reward: reward, active: true, createdAt: Date.now()
+        }).then(function(){
+          $('taskForm').reset(); $('tReward').value = 20;
+          toast('Tugas baru ditambahkan dan langsung tampil ke pengguna.', 'ok');
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+      function sendNotification(ev){
+        ev.preventDefault();
+        var title = $('nTitle').value.trim();
+        var body = $('nBody').value.trim();
+        if(!title || !body){ toast('Isi judul dan isi pengumuman.', 'err'); return; }
+        db.collection('notifications').add({
+          title: title, body: body, createdAt: Date.now()
+        }).then(function(){
+          $('notifForm').reset();
+          toast('Pengumuman terkirim ke semua pengguna.', 'ok');
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+
+      /* ---------------- Navigasi tab ---------------- */
+      function switchView(name){
+        document.querySelectorAll('.tab').forEach(function(t){
+          t.classList.toggle('active', t.getAttribute('data-view') === name);
+        });
+        document.querySelectorAll('.view').forEach(function(v){
+          v.classList.toggle('active', v.id === 'view-' + name);
+        });
+        window.scrollTo(0, 0);
+        icons();
+      }
+
+      /* ---------------- Pengikatan acara & mulai ---------------- */
+      document.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('.tab').forEach(function(t){
+          t.addEventListener('click', function(){ switchView(t.getAttribute('data-view')); });
+        });
+        $('btnAdInterstitial').addEventListener('click', function(){ watchAd('interstitial'); });
+        $('btnAdPopup').addEventListener('click', function(){ watchAd('pop'); });
+        $('btnAdInApp').addEventListener('click', function(){ watchAd('inapp'); });
+        $('btnCheckin').addEventListener('click', doCheckin);
+        $('btnCloseAdModal').addEventListener('click', closeAdPreview);
+        $('btnCopyCode').addEventListener('click', function(){
+          if(userData) copyText(userData.refCode || '', 'Kode referral disalin.');
+        });
+        $('btnCopyLink').addEventListener('click', function(){
+          if(userData) copyText('https://t.me/' + BOT_USERNAME + '?start=' + (userData.refCode || ''), 'Tautan undangan disalin.');
+        });
+        $('wdForm').addEventListener('submit', submitWithdraw);
+        $('pinForm').addEventListener('submit', tryUnlockAdmin);
+        $('btnLockAdmin').addEventListener('click', lockAdmin);
+        $('btnRefreshAdmin').addEventListener('click', loadAdminData);
+        $('settingsForm').addEventListener('submit', saveSettings);
+        $('taskForm').addEventListener('submit', addTask);
+        $('notifForm').addEventListener('submit', sendNotification);
+
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if(tg){
+          try { tg.ready(); tg.expand(); } catch(e){}
+        }
+        icons();
+        initFirebase();
+      });
+    </script>
+</body>
+</html>
