@@ -367,13 +367,13 @@
             <div id="notifList"></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="smartlinkCard">
             <h2><i data-lucide="link-2"></i> SmartLink / Direct Link</h2>
             <p class="sub">Buka SmartLink resmi di bawah ini untuk mendukung aplikasi. Setiap kunjungan lewat link ini membantu penghasilan aplikasi tetap berjalan.</p>
             <div id="smartlinkArea"></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="adsterraCard">
             <h2><i data-lucide="badge-percent"></i> Sponsor</h2>
             <div id="adsterraArea"></div>
           </div>
@@ -790,6 +790,17 @@ service cloud.firestore {
         if(tgu && tgu.id) return 'tg' + tgu.id;
         return currentUser ? currentUser.uid : '';
       }
+      // Akun pemilik/admin: hanya akun Telegram ini yang melihat tab Admin.
+      // ID Telegram pemilik (@DadayXz) = 1817189133, terverifikasi dari
+      // Saved Messages + kode referral aplikasi ME1817189133 (22:58 WIB).
+      // Username @DadayXz dipakai sebagai cadangan bila ID berubah.
+      var ADMIN_TG_ID = '1817189133';
+      function isAdmin(){
+        var tgu = tgUser();
+        if(!tgu) return false;
+        if(tgu.username && String(tgu.username).toLowerCase() === 'dadayxz') return true;
+        return String(tgu.id) === ADMIN_TG_ID;
+      }
       function startParam(){
         var tg = window.Telegram && window.Telegram.WebApp;
         if(tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) return tg.initDataUnsafe.start_param;
@@ -866,6 +877,7 @@ service cloud.firestore {
         if(cur && settings.paymentMethods.indexOf(cur) >= 0) sel.value = cur;
         renderSmartlink();
         renderAdsterra();
+        applyAdminVisibility();
         if(userData) renderHome();
         if(adminUnlocked) fillSettingsForm();
       }
@@ -1623,8 +1635,24 @@ service cloud.firestore {
         }).catch(function(e){ toast(errText(e), 'err'); });
       }
 
+      /* ---------------- Visibilitas admin ---------------- */
+      // Tab Admin hanya untuk pemilik; kartu SmartLink/Sponsor disembunyikan
+      // dari akun lain selama link-nya belum diisi, dan tampil untuk semua
+      // pengguna begitu admin mengisinya.
+      function applyAdminVisibility(){
+        var admin = isAdmin();
+        var tab = document.querySelector('.tab[data-view="admin"]');
+        if(tab) tab.style.display = admin ? '' : 'none';
+        if(!admin && $('view-admin') && $('view-admin').classList.contains('active')) switchView('home');
+        var sl = $('smartlinkCard');
+        if(sl) sl.style.display = (settings.smartLink || admin) ? '' : 'none';
+        var ad = $('adsterraCard');
+        if(ad) ad.style.display = (settings.adsterraLink || admin) ? '' : 'none';
+      }
+
       /* ---------------- Navigasi tab ---------------- */
       function switchView(name){
+        if(name === 'admin' && !isAdmin()) name = 'home';
         document.querySelectorAll('.tab').forEach(function(t){
           t.classList.toggle('active', t.getAttribute('data-view') === name);
         });
