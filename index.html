@@ -188,7 +188,7 @@
         padding-bottom:env(safe-area-inset-bottom);
       }
       .tabbar .inner{
-        max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr);
+        max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(7,1fr);
       }
       .tab{
         background:none; border:none; color:var(--muted);
@@ -358,7 +358,8 @@
 
           <div class="card">
             <h2><i data-lucide="calendar-check"></i> Check-in Harian</h2>
-            <p class="sub">Masuk setiap hari dan klaim bonus check-in sebesar <b style="color:#fff" id="checkinInfo">5 koin</b>.</p>
+            <p class="sub">Masuk setiap hari tanpa putus — hadiah naik tiap 10 hari beruntun, dari <b style="color:#fff" id="checkinInfo">5–25 koin</b>.</p>
+            <p class="sub" id="streakInfo" style="margin-top:-6px">Beruntun: <b style="color:#fff">0 hari</b></p>
             <button class="btn green" id="btnCheckin"><i data-lucide="gift"></i> Klaim Check-in Hari Ini</button>
           </div>
 
@@ -400,6 +401,26 @@
             <h2><i data-lucide="list-checks"></i> Tugas Berhadiah</h2>
             <p class="sub">Selesaikan tugas dari admin, lalu ketuk tombol Klaim untuk menerima koinnya. Setiap tugas hanya bisa diklaim satu kali.</p>
             <div id="taskList"></div>
+          </div>
+
+          <div class="card">
+            <h2><i data-lucide="clapperboard"></i> Program Kreator</h2>
+            <p class="sub">Buat video promosi MiniEarn di YouTube, TikTok, Instagram Reels, atau X — sertakan tautan aplikasi di videonya, kirim tautan video di sini, dan dapatkan hadiah koin setelah admin menyetujui.</p>
+            <form id="creatorForm">
+              <div class="field"><label for="cPlatform">Platform video</label><select id="cPlatform"><option>YouTube</option><option>TikTok</option><option>Instagram Reels</option><option>X</option></select></div>
+              <div class="field"><label for="cVideoUrl">Tautan video kamu</label><input id="cVideoUrl" type="url" placeholder="https://…" required /></div>
+              <button class="btn" type="submit"><i data-lucide="send"></i> Kirim Video</button>
+            </form>
+            <div id="creatorList" style="margin-top:10px"></div>
+          </div>
+        </section>
+
+        <!-- ================= PERINGKAT ================= -->
+        <section class="view" id="view-leaderboard">
+          <div class="card">
+            <h2><i data-lucide="trophy"></i> Peringkat Teratas</h2>
+            <p class="sub">10 pengguna Telegram dengan total koin terbanyak sepanjang waktu. Terus tonton iklan dan kerjakan tugas untuk naik peringkat!</p>
+            <div id="leaderboardList"></div>
           </div>
         </section>
 
@@ -623,6 +644,12 @@ service cloud.firestore {
               <div id="admTaskList"></div>
             </div>
 
+            <h3 class="sect-title">Program Kreator</h3>
+            <div class="card" style="margin-top:8px">
+              <p class="sub">Video promosi yang dikirim pengguna. Setujui dengan hadiah koin, atau tolak.</p>
+              <div id="admCreatorList"></div>
+            </div>
+
             <h3 class="sect-title">Kirim Pengumuman</h3>
             <div class="card" style="margin-top:8px">
               <form id="notifForm">
@@ -644,6 +671,7 @@ service cloud.firestore {
       <div class="inner">
         <button class="tab active" data-view="home"><i data-lucide="home"></i>Beranda</button>
         <button class="tab" data-view="tasks"><i data-lucide="list-checks"></i>Tugas</button>
+        <button class="tab" data-view="leaderboard"><i data-lucide="trophy"></i>Peringkat</button>
         <button class="tab" data-view="withdraw"><i data-lucide="wallet"></i>Tarik</button>
         <button class="tab" data-view="history"><i data-lucide="history"></i>Riwayat</button>
         <button class="tab" data-view="help"><i data-lucide="circle-help"></i>Bantuan</button>
@@ -731,6 +759,29 @@ service cloud.firestore {
         var d = new Date();
         var m = ('0'+(d.getMonth()+1)).slice(-2), day = ('0'+d.getDate()).slice(-2);
         return d.getFullYear() + '-' + m + '-' + day;
+      }
+      function shiftKey(days){
+        var d = new Date(); d.setDate(d.getDate() + days);
+        var m = ('0'+(d.getMonth()+1)).slice(-2), day = ('0'+d.getDate()).slice(-2);
+        return d.getFullYear() + '-' + m + '-' + day;
+      }
+      // Pengali hadiah check-in ala Earnigram: naik tiap 10 hari beruntun, maks 5x.
+      function streakMultiplier(streak){
+        if(streak >= 41) return 5;
+        if(streak >= 31) return 4;
+        if(streak >= 21) return 3;
+        if(streak >= 11) return 2;
+        return 1;
+      }
+      function streakRewardFor(streak){
+        return (Number(settings.checkinReward)||0) * streakMultiplier(streak);
+      }
+      // Streak yang dihasilkan bila check-in hari ini dilakukan.
+      function nextStreak(){
+        if(!userData) return 1;
+        if(userData.lastCheckin === todayKey()) return Number(userData.checkinStreak||1);
+        if(userData.lastCheckin === shiftKey(-1)) return Number(userData.checkinStreak||0) + 1;
+        return 1;
       }
       function fmtDate(ts){
         if(!ts) return '-';
@@ -869,7 +920,7 @@ service cloud.firestore {
         document.title = settings.appName + ' — Aplikasi Penghasil Koin';
         $('appName').textContent = settings.appName;
         $('rateInfo').textContent = fmt(settings.coinRate) + ' koin = $1';
-        $('checkinInfo').textContent = fmt(settings.checkinReward) + ' koin';
+        $('checkinInfo').textContent = fmt(settings.checkinReward) + '–' + fmt((Number(settings.checkinReward)||0)*5) + ' koin';
         $('refBonusInfo').textContent = fmt(settings.referralBonus) + ' koin';
         $('wdMin').textContent = fmtUsd(settings.minWithdraw);
         var labels = document.querySelectorAll('[data-reward-label]');
@@ -1003,6 +1054,7 @@ service cloud.firestore {
         });
         loadNotifications();
         loadTasks();
+        loadMyCreator();
         loadMyWithdrawals();
         loadTransactions();
       }
@@ -1051,12 +1103,18 @@ service cloud.firestore {
           $(id).disabled = done;
         });
         var ck = $('btnCheckin');
+        var st = nextStreak();
+        var rewardToday = streakRewardFor(st);
+        var si = $('streakInfo');
+        if(si){
+          si.innerHTML = 'Beruntun: <b style="color:#fff">' + fmt(Number(userData.checkinStreak||0)) + ' hari</b> · Hadiah hari ini: <b style="color:#fff">' + fmt(rewardToday) + ' koin</b>';
+        }
         if(userData.lastCheckin === todayKey()){
           ck.disabled = true;
           ck.innerHTML = '<i data-lucide="check"></i> Sudah Check-in Hari Ini';
         } else {
           ck.disabled = false;
-          ck.innerHTML = '<i data-lucide="gift"></i> Klaim Check-in Hari Ini (+' + fmt(settings.checkinReward) + ' koin)';
+          ck.innerHTML = '<i data-lucide="gift"></i> Klaim Check-in Hari Ini (+' + fmt(rewardToday) + ' koin)';
         }
         $('refCode').textContent = userData.refCode || '…';
         $('refLink').textContent = 'https://t.me/' + BOT_USERNAME + '/miniearn?startapp=' + (userData.refCode || '');
@@ -1217,17 +1275,19 @@ service cloud.firestore {
           toast('Kamu sudah check-in hari ini. Kembali besok ya!', 'err');
           return;
         }
-        var reward = Number(settings.checkinReward)||0;
+        var newStreak = nextStreak();
+        var reward = streakRewardFor(newStreak);
         var btn = $('btnCheckin');
         btn.disabled = true;
         db.collection('users').doc(userDocId()).update({
           coins: firebase.firestore.FieldValue.increment(reward),
           totalEarnedCoins: firebase.firestore.FieldValue.increment(reward),
-          lastCheckin: todayKey()
+          lastCheckin: todayKey(),
+          checkinStreak: newStreak
         }).then(function(){
-          return addTx(userDocId(), 'checkin', reward, 'Bonus check-in harian');
+          return addTx(userDocId(), 'checkin', reward, 'Bonus check-in harian (beruntun ' + newStreak + ' hari)');
         }).then(function(){
-          toast('Check-in berhasil! +' + fmt(reward) + ' koin.', 'ok');
+          toast('Check-in berhasil! +' + fmt(reward) + ' koin. Beruntun ' + newStreak + ' hari.', 'ok');
         }).catch(function(e){
           btn.disabled = false;
           toast(errText(e), 'err');
@@ -1308,6 +1368,102 @@ service cloud.firestore {
         }).then(function(){
           toast('Tugas selesai! +' + fmt(reward) + ' koin.', 'ok');
           renderTasks();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+
+      /* ---------------- Peringkat (ala Earnigram: Leaderboard) ---------------- */
+      function loadLeaderboard(){
+        var box = $('leaderboardList');
+        if(!box) return;
+        box.innerHTML = '<div class="empty"><i data-lucide="loader"></i>Memuat peringkat…</div>';
+        db.collection('users').orderBy('totalEarnedCoins','desc').limit(30).get().then(function(qs){
+          var byTg = {};
+          qs.forEach(function(d){
+            var u = d.data(); u.id = d.id;
+            if(!u.tgId) return; // hanya pengguna Telegram asli
+            if(!byTg[u.tgId] || Number(u.totalEarnedCoins||0) > Number(byTg[u.tgId].totalEarnedCoins||0)) byTg[u.tgId] = u;
+          });
+          var rows = Object.keys(byTg).map(function(k){ return byTg[k]; });
+          rows.sort(function(a,b){ return Number(b.totalEarnedCoins||0) - Number(a.totalEarnedCoins||0); });
+          rows = rows.slice(0, 10);
+          if(!rows.length){
+            box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada peringkat. Jadilah yang pertama!</div>';
+            icons(); return;
+          }
+          var myTg = userData ? String(userData.tgId||'') : '';
+          box.innerHTML = '';
+          rows.forEach(function(u, i){
+            var item = document.createElement('div');
+            item.className = 'item';
+            var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1);
+            var mine = myTg && String(u.tgId) === myTg;
+            item.innerHTML =
+              '<div class="row"><div class="grow">' +
+              '<div class="title">' + medal + ' ' + esc(u.tgName || 'Pengguna') + (u.tgUsername ? ' (@' + esc(u.tgUsername) + ')' : '') + (mine ? ' <span class="pill reward">Kamu</span>' : '') + '</div>' +
+              '<div class="desc">Total penghasilan: <b style="color:#fff">' + fmt(u.totalEarnedCoins||0) + ' koin</b> (≈ ' + fmtUsd(coinsToUsd(u.totalEarnedCoins||0)) + ')</div>' +
+              '</div></div>';
+            box.appendChild(item);
+          });
+          icons();
+        }).catch(function(e){
+          box.innerHTML = '<div class="empty"><i data-lucide="alert-circle"></i>' + esc(errText(e)) + '</div>';
+          icons();
+        });
+      }
+
+      /* ---------------- Program Kreator (ala Earnigram: Creator Program) ---------------- */
+      var creatorCache = [];
+      function loadMyCreator(){
+        if(!userData) return;
+        // Tanpa orderBy supaya tidak butuh indeks komposit; diurutkan di klien.
+        db.collection('creatorSubmissions').where('uid','==',userDocId()).onSnapshot(function(qs){
+          creatorCache = [];
+          qs.forEach(function(d){ var s = d.data(); s.id = d.id; creatorCache.push(s); });
+          creatorCache.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+          renderMyCreator();
+        }, function(e){ showConnError(e); });
+      }
+      function creatorStatusPill(st){
+        if(st === 'approved') return '<span class="pill approved">Disetujui</span>';
+        if(st === 'rejected') return '<span class="pill rejected">Ditolak</span>';
+        return '<span class="pill pending">Menunggu</span>';
+      }
+      function renderMyCreator(){
+        var box = $('creatorList');
+        if(!box) return;
+        if(!creatorCache.length){
+          box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada video yang kamu kirim.</div>';
+          icons(); return;
+        }
+        box.innerHTML = '';
+        creatorCache.forEach(function(s){
+          var item = document.createElement('div');
+          item.className = 'item';
+          item.innerHTML =
+            '<div class="row"><div class="grow">' +
+            '<div class="title">' + esc(s.platform) + '</div>' +
+            '<div class="desc">' + esc(s.videoUrl) + '</div>' +
+            '<div class="meta">' + fmtDate(s.createdAt) + (s.status === 'approved' ? ' · Hadiah: +' + fmt(s.reward||0) + ' koin' : '') + '</div></div>' +
+            '<div>' + creatorStatusPill(s.status) + '</div></div>';
+          box.appendChild(item);
+        });
+        icons();
+      }
+      function submitCreator(ev){
+        ev.preventDefault();
+        if(!userData) return;
+        var url = $('cVideoUrl').value.trim();
+        if(!url){ toast('Isi tautan video kamu.', 'err'); return; }
+        db.collection('creatorSubmissions').add({
+          uid: userDocId(),
+          tgName: userData.tgName || '',
+          tgUsername: userData.tgUsername || '',
+          platform: $('cPlatform').value,
+          videoUrl: url,
+          status: 'pending', reward: 0, createdAt: Date.now()
+        }).then(function(){
+          $('creatorForm').reset();
+          toast('Video terkirim. Admin akan meninjau dan memberi hadiah bila disetujui.', 'ok');
         }).catch(function(e){ toast(errText(e), 'err'); });
       }
 
@@ -1495,6 +1651,7 @@ service cloud.firestore {
           renderAdminWithdrawals();
         }).catch(function(e){ toast(errText(e), 'err'); });
         renderAdminTasks();
+        loadAdminCreators();
       }
       function renderAdminStats(){
         var totalCoins = admUsersCache.reduce(function(s,u){ return s + Number(u.coins||0); }, 0);
@@ -1565,6 +1722,79 @@ service cloud.firestore {
         batch.commit().then(function(){
           toast(approve ? 'Penarikan disetujui.' : 'Penarikan ditolak dan koin dikembalikan ke pengguna.', 'ok');
           loadAdminData();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+      function loadAdminCreators(){
+        var box = $('admCreatorList');
+        if(!box) return;
+        db.collection('creatorSubmissions').orderBy('createdAt','desc').limit(50).get().then(function(qs){
+          var items = [];
+          qs.forEach(function(d){ var s = d.data(); s.id = d.id; items.push(s); });
+          if(!items.length){
+            box.innerHTML = '<div class="empty"><i data-lucide="inbox"></i>Belum ada video yang dikirim.</div>';
+            icons(); return;
+          }
+          box.innerHTML = '';
+          items.forEach(function(s){
+            var item = document.createElement('div');
+            item.className = 'item';
+            var actions = '';
+            if(s.status === 'pending'){
+              actions = '<div class="inline-form" style="margin-top:10px">' +
+                '<input type="number" min="1" step="1" value="500" placeholder="Hadiah (koin)" id="crw-' + s.id + '" />' +
+                '<button class="btn small green" data-approve-creator="' + s.id + '">Setujui</button>' +
+                '<button class="btn small red" data-reject-creator="' + s.id + '">Tolak</button></div>';
+            } else {
+              actions = '<div class="meta" style="margin-top:6px">' + (s.status === 'approved' ? 'Disetujui · +' + fmt(s.reward||0) + ' koin' : 'Ditolak') + '</div>';
+            }
+            item.innerHTML =
+              '<div class="row"><div class="grow">' +
+              '<div class="title">' + esc(s.platform) + ' · ' + esc(s.tgName || 'Pengguna') + (s.tgUsername ? ' (@' + esc(s.tgUsername) + ')' : '') + '</div>' +
+              '<div class="desc">' + esc(s.videoUrl) + '</div>' +
+              '<div class="meta">' + fmtDate(s.createdAt) + '</div></div>' +
+              '<div>' + creatorStatusPill(s.status) + '</div></div>' + actions;
+            box.appendChild(item);
+          });
+          box.querySelectorAll('[data-approve-creator]').forEach(function(b){
+            b.addEventListener('click', function(){ decideCreator(b.getAttribute('data-approve-creator'), true); });
+          });
+          box.querySelectorAll('[data-reject-creator]').forEach(function(b){
+            b.addEventListener('click', function(){ decideCreator(b.getAttribute('data-reject-creator'), false); });
+          });
+          icons();
+        }).catch(function(e){ toast(errText(e), 'err'); });
+      }
+      function decideCreator(sid, approve){
+        var reward = 0;
+        if(approve){
+          reward = parseInt(($('crw-' + sid) || {}).value, 10);
+          if(isNaN(reward) || reward <= 0){ toast('Isi hadiah koin yang benar (lebih dari 0).', 'err'); return; }
+        }
+        db.collection('creatorSubmissions').doc(sid).get().then(function(doc){
+          if(!doc.exists) return;
+          var s = doc.data();
+          if(s.status !== 'pending'){ toast('Video ini sudah diputuskan.', 'err'); return; }
+          var batch = db.batch();
+          batch.update(db.collection('creatorSubmissions').doc(sid), {
+            status: approve ? 'approved' : 'rejected',
+            reward: approve ? reward : 0,
+            decidedAt: Date.now()
+          });
+          if(approve){
+            batch.update(db.collection('users').doc(s.uid), {
+              coins: firebase.firestore.FieldValue.increment(reward),
+              totalEarnedCoins: firebase.firestore.FieldValue.increment(reward)
+            });
+            var txRef = db.collection('transactions').doc();
+            batch.set(txRef, {
+              uid: s.uid, type: 'creator', amount: reward,
+              note: 'Hadiah Program Kreator: video ' + s.platform, createdAt: Date.now()
+            });
+          }
+          return batch.commit();
+        }).then(function(){
+          toast(approve ? 'Video disetujui, hadiah dikirim ke pengguna.' : 'Video ditolak.', 'ok');
+          loadAdminCreators();
         }).catch(function(e){ toast(errText(e), 'err'); });
       }
       function renderAdminUsers(){
@@ -1687,6 +1917,7 @@ service cloud.firestore {
       /* ---------------- Navigasi tab ---------------- */
       function switchView(name){
         if(name === 'admin' && !isAdmin()) name = 'home';
+        if(name === 'leaderboard') loadLeaderboard();
         document.querySelectorAll('.tab').forEach(function(t){
           t.classList.toggle('active', t.getAttribute('data-view') === name);
         });
@@ -1722,6 +1953,7 @@ service cloud.firestore {
         $('btnRefreshAdmin').addEventListener('click', loadAdminData);
         $('settingsForm').addEventListener('submit', saveSettings);
         $('taskForm').addEventListener('submit', addTask);
+        $('creatorForm').addEventListener('submit', submitCreator);
         $('notifForm').addEventListener('submit', sendNotification);
 
         var tg = window.Telegram && window.Telegram.WebApp;
